@@ -1,0 +1,2854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<script>
+(function () {
+  function showFatalError(msg) {
+    try {
+      var box = document.getElementById('__mobile_err_box__');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = '__mobile_err_box__';
+        box.style.cssText = 'position:fixed;top:0;left:0;z-index:999999;background:#cc0022;color:#ffffff;padding:10px 14px;font-family:monospace;font-size:12px;line-height:1.45;max-width:100vw;word-break:break-all;white-space:pre-wrap;pointer-events:auto;';
+        (document.body || document.documentElement).appendChild(box);
+      }
+      box.textContent += (box.textContent ? '\n' : '') + msg;
+    } catch (_) {}
+  }
+  window.onerror = function (message, source, lineno, colno, error) {
+    var detail = '[JS Error] ' + message + ' (L' + lineno + ':' + colno + ')' + (error && error.stack ? '\n' + error.stack : '');
+    showFatalError(detail);
+    return false;
+  };
+  window.addEventListener('unhandledrejection', function (e) {
+    var reason = e && e.reason ? (e.reason.stack || e.reason.message || String(e.reason)) : 'Unknown rejection';
+    showFatalError('[Promise Rejection] ' + reason);
+  });
+})();
+</script>
+<title>Quantum Computing: Superposition &amp; Decoherence | QUANTUM CINEMA</title>
+<style>
+  :root {
+    --bg-deep: #05070B;
+    --cyan: #00F0FF;
+    --cyan-dim: rgba(0, 240, 255, 0.72);
+    --amber: #FFB800;
+    --red: #FF3B5C;
+    --text-main: #F8FAFC;
+    --text-sub: rgba(248, 250, 252, 0.65);
+    --glass-bg: rgba(7, 12, 22, 0.52);
+    --glass-border: rgba(0, 240, 255, 0.18);
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", Consolas, "Courier New", monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background-color: var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #quantum-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+    display: block;
+  }
+
+  /* Cinematic Anamorphic Vignette & Subtle Film Grain */
+  #vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 48%, transparent 52%, rgba(2, 4, 9, 0.78) 100%),
+      linear-gradient(180deg, rgba(3, 5, 10, 0.45) 0%, transparent 14%, transparent 82%, rgba(3, 5, 10, 0.68) 100%);
+  }
+
+  /* Top Bar */
+  .top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 74px;
+    padding: 0 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .chapter-tag {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.16em;
+    font-size: 12.5px;
+    color: var(--cyan-dim);
+    text-shadow: 0 0 16px rgba(0, 240, 255, 0.4);
+    pointer-events: auto;
+  }
+
+  .chapter-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 12px var(--cyan);
+    animation: pulseDot 2s infinite ease-in-out;
+  }
+
+  @keyframes pulseDot {
+    0%, 100% { opacity: 0.45; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.25); }
+  }
+
+  .live-badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px solid rgba(0, 240, 255, 0.22);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: rgba(0, 240, 255, 0.85);
+  }
+
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .icon-btn {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(8, 14, 24, 0.55);
+    border: 1px solid rgba(248, 250, 252, 0.13);
+    color: rgba(248, 250, 252, 0.78);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.09em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .icon-btn:hover {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.22);
+    transform: translateY(-1px);
+  }
+
+  .icon-btn.active {
+    border-color: rgba(0, 240, 255, 0.48);
+    color: var(--cyan);
+    background: rgba(0, 240, 255, 0.09);
+  }
+
+  .sound-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 11px;
+  }
+
+  .sound-bars span {
+    width: 2px;
+    background: currentColor;
+    border-radius: 1px;
+  }
+
+  .icon-btn.active .sound-bars span:nth-child(1) { height: 5px; animation: eqBar 0.8s infinite ease-in-out; }
+  .icon-btn.active .sound-bars span:nth-child(2) { height: 11px; animation: eqBar 0.55s infinite ease-in-out 0.15s; }
+  .icon-btn.active .sound-bars span:nth-child(3) { height: 7px; animation: eqBar 0.7s infinite ease-in-out 0.3s; }
+  .icon-btn:not(.active) .sound-bars span { height: 3px !important; animation: none !important; opacity: 0.45; }
+
+  @keyframes eqBar {
+    0%, 100% { transform: scaleY(0.4); }
+    50% { transform: scaleY(1); }
+  }
+
+  /* Cinematic Kinetic Typography (Line-by-line emergence + Tracking-in + Light Sweep) */
+  .narrative-wrap {
+    position: fixed;
+    left: 38px;
+    bottom: 84px;
+    max-width: 475px;
+    z-index: 15;
+    pointer-events: none;
+  }
+
+  .scene-kicker,
+  .scene-title,
+  .scene-quote {
+    will-change: transform, opacity, letter-spacing, filter;
+  }
+
+  .scene-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--cyan-dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), letter-spacing 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .scene-kicker::before {
+    content: "";
+    display: inline-block;
+    width: 20px;
+    height: 1px;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+  }
+
+  .scene-title {
+    font-size: clamp(21px, 2.25vw, 28px);
+    font-weight: 600;
+    line-height: 1.34;
+    margin-bottom: 10px;
+    letter-spacing: 0.03em;
+    /* Subtle animated light-sheen sweep */
+    background: linear-gradient(110deg, #F8FAFC 35%, #99F9FF 50%, #F8FAFC 65%);
+    background-size: 240% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: titleSheen 5.5s infinite linear;
+    filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.75));
+    transition: opacity 0.65s ease 0.07s, transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.07s, letter-spacing 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.07s, filter 0.65s ease 0.07s;
+  }
+
+  @keyframes titleSheen {
+    0% { background-position: 180% 0; }
+    100% { background-position: -60% 0; }
+  }
+
+  .scene-quote {
+    font-size: clamp(13.5px, 1.12vw, 15.5px);
+    line-height: 1.72;
+    color: var(--text-sub);
+    border-left: 2px solid rgba(0, 240, 255, 0.42);
+    padding-left: 14px;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
+    transition: opacity 0.7s ease 0.16s, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.16s, filter 0.7s ease 0.16s;
+  }
+
+  /* Outgoing / Entering cinematic states */
+  .narrative-wrap.out .scene-kicker,
+  .narrative-wrap.out .scene-title,
+  .narrative-wrap.out .scene-quote {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(6px);
+    transition: opacity 0.22s ease, transform 0.22s ease, filter 0.22s ease;
+  }
+
+  .narrative-wrap.out .scene-title {
+    letter-spacing: 0.18em;
+  }
+
+  .narrative-wrap.out .scene-kicker {
+    letter-spacing: 0.36em;
+  }
+
+  /* Interactive HUD Overlay Controls */
+  .interactive-hud {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    z-index: 18;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    transition: opacity 0.5s ease, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .interactive-hud.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(14px);
+  }
+
+  .hud-card {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 12px 22px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 38px rgba(0, 0, 0, 0.55), inset 0 0 22px rgba(0, 240, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 300px;
+  }
+
+  .hud-readout {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .hl-cyan { color: var(--cyan); text-shadow: 0 0 10px rgba(0, 240, 255, 0.5); font-weight: 600; }
+  .hl-amber { color: var(--amber); text-shadow: 0 0 10px rgba(255, 184, 0, 0.5); font-weight: 600; }
+  .hl-red { color: var(--red); text-shadow: 0 0 10px rgba(255, 59, 92, 0.55); font-weight: 600; }
+
+  .slider-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: rgba(248, 250, 252, 0.52);
+  }
+
+  input[type="range"].quantum-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 210px;
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(248, 250, 252, 0.15);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"].quantum-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 14px var(--cyan), 0 0 26px rgba(0, 240, 255, 0.65);
+    border: 2px solid #FFFFFF;
+    cursor: grab;
+    transition: transform 0.15s ease;
+  }
+
+  input[type="range"].quantum-slider::-webkit-slider-thumb:active {
+    transform: scale(1.25);
+    cursor: grabbing;
+  }
+
+  input[type="range"].quantum-slider.thermal-slider::-webkit-slider-thumb {
+    background: var(--red);
+    box-shadow: 0 0 14px var(--red), 0 0 26px rgba(255, 59, 92, 0.7);
+  }
+
+  .neon-action-btn {
+    padding: 12px 32px;
+    border-radius: 999px;
+    background: rgba(0, 240, 255, 0.1);
+    border: 1px solid var(--cyan);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 0 26px rgba(0, 240, 255, 0.28), inset 0 0 16px rgba(0, 240, 255, 0.16);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .neon-action-btn:hover {
+    background: rgba(0, 240, 255, 0.22);
+    box-shadow: 0 0 38px rgba(0, 240, 255, 0.6), inset 0 0 20px rgba(0, 240, 255, 0.32);
+    transform: translateY(-2px) scale(1.03);
+  }
+
+  .neon-action-btn.secondary {
+    border-color: rgba(255, 184, 0, 0.7);
+    background: rgba(255, 184, 0, 0.09);
+    color: var(--amber);
+    box-shadow: 0 0 24px rgba(255, 184, 0, 0.2);
+    font-size: 13.5px;
+    padding: 10px 26px;
+  }
+
+  .hint-micro {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    color: rgba(248, 250, 252, 0.48);
+  }
+
+  /* Page 7 Epilogue Centerpiece */
+  .epilogue-center {
+    position: fixed;
+    top: 47%;
+    left: 50%;
+    transform: translate(-50%, -46%) scale(0.95);
+    z-index: 17;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 22px;
+    pointer-events: none;
+    opacity: 0;
+    filter: blur(8px);
+    transition: opacity 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.28s, transform 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.28s, filter 0.95s ease 0.28s;
+  }
+
+  .epilogue-center.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+    filter: blur(0);
+  }
+
+  .epilogue-badge {
+    padding: 26px 44px;
+    border-radius: 24px;
+    background: radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.15), rgba(7, 12, 24, 0.72) 78%);
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    animation: badgeBreath 4s infinite ease-in-out;
+  }
+
+  @keyframes badgeBreath {
+    0%, 100% { box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 32px rgba(0, 240, 255, 0.1); border-color: rgba(0, 240, 255, 0.24); }
+    50% { box-shadow: 0 20px 65px rgba(0, 0, 0, 0.7), 0 0 60px rgba(0, 240, 255, 0.28); border-color: rgba(0, 240, 255, 0.55); }
+  }
+
+  .epilogue-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    color: var(--cyan-dim);
+    margin-bottom: 12px;
+  }
+
+  .epilogue-stat {
+    font-size: clamp(17px, 2vw, 23px);
+    font-weight: 500;
+    color: var(--text-main);
+    letter-spacing: 0.04em;
+  }
+
+  .epilogue-count {
+    font-family: var(--font-mono);
+    font-size: clamp(32px, 3.6vw, 48px);
+    font-weight: 700;
+    color: var(--cyan);
+    margin: 0 8px;
+    text-shadow: 0 0 26px rgba(0, 240, 255, 0.8);
+    vertical-align: -3px;
+  }
+
+  .epilogue-quote {
+    max-width: 520px;
+    font-size: clamp(15px, 1.35vw, 18px);
+    color: rgba(248, 250, 252, 0.85);
+    letter-spacing: 0.06em;
+    line-height: 1.7;
+  }
+
+  .epilogue-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    margin-top: 6px;
+  }
+
+  .restart-btn {
+    padding: 10px 26px;
+    border-radius: 999px;
+    background: rgba(248, 250, 252, 0.05);
+    border: 1px solid rgba(0, 240, 255, 0.38);
+    color: var(--cyan);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .restart-btn:hover {
+    background: rgba(0, 240, 255, 0.18);
+    box-shadow: 0 0 26px rgba(0, 240, 255, 0.38);
+    transform: translateY(-2px);
+  }
+
+  .epilogue-author {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    letter-spacing: 0.22em;
+    color: rgba(248, 250, 252, 0.76);
+    text-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+  }
+
+  /* Bottom Bar */
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 70px;
+    padding: 0 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .kbd-hint {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: rgba(248, 250, 252, 0.3);
+    min-width: 170px;
+  }
+
+  .progress-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(8, 12, 20, 0.45);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(248, 250, 252, 0.07);
+  }
+
+  .prog-item {
+    width: 24px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .prog-bar {
+    width: 16px;
+    height: 3px;
+    border-radius: 3px;
+    background: rgba(248, 250, 252, 0.22);
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .prog-item:hover .prog-bar {
+    background: rgba(0, 240, 255, 0.68);
+    width: 22px;
+  }
+
+  .prog-item.active .prog-bar {
+    width: 28px;
+    height: 4px;
+    background: var(--cyan);
+    box-shadow: 0 0 12px var(--cyan);
+  }
+
+  .right-nav-area {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 18px;
+    min-width: 170px;
+    pointer-events: auto;
+  }
+
+  .watermark-corner {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: rgba(248, 250, 252, 0.24);
+    transition: opacity 0.4s ease;
+  }
+
+  .watermark-corner.hidden { opacity: 0; pointer-events: none; }
+
+  .next-btn {
+    padding: 9px 20px;
+    border-radius: 999px;
+    background: rgba(0, 240, 255, 0.09);
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    color: var(--cyan);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: nextPulse 2.4s infinite ease-in-out;
+    white-space: nowrap;
+  }
+
+  .next-btn:hover {
+    background: rgba(0, 240, 255, 0.22);
+    border-color: var(--cyan);
+    color: #FFFFFF;
+    box-shadow: 0 0 26px rgba(0, 240, 255, 0.5);
+    transform: translateX(3px);
+  }
+
+  .next-btn.hidden { opacity: 0; pointer-events: none; transform: translateX(10px); }
+
+  @keyframes nextPulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(0, 240, 255, 0.12); }
+    50% { box-shadow: 0 0 24px rgba(0, 240, 255, 0.38); }
+  }
+
+  @media (max-width: 900px) {
+    .top-bar, .bottom-bar { padding: 0 16px; }
+    .narrative-wrap { left: 16px; right: 16px; bottom: 168px; max-width: none; }
+    .interactive-hud { bottom: 74px; }
+    .hud-card { padding: 10px 15px; min-width: 265px; }
+    .kbd-hint, .live-badge { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="quantum-canvas"></canvas>
+<div id="vignette"></div>
+
+<!-- Top Status Bar -->
+<header class="top-bar">
+  <div class="chapter-tag">
+    <span class="chapter-dot" id="chapter-dot"></span>
+    <span id="chapter-label">01 / CLASSICAL BIT</span>
+    <span class="live-badge" id="motion-status">LIVE MOTION</span>
+  </div>
+  <div class="top-controls">
+    <button class="icon-btn" id="auto-tour-btn" title="Auto-play full continuous tour (95s narrative edition)">
+      <span id="auto-tour-icon">▶</span>
+      <span id="auto-tour-text">AUTO 95s</span>
+    </button>
+        <button class="icon-btn active" id="bgm-btn" title="Upload local BGM (loads ./bgm.mp3 by default)">
+      <span>♪</span>
+      <span id="bgm-text">BGM READY</span>
+    </button>
+    <input type="file" accept="audio/*" id="bgm-file" style="display:none" />
+    <audio id="bgm-audio" preload="auto" style="display:none" src="./bgm.mp3"></audio>
+    <button class="icon-btn active" id="sound-btn" title="Toggle synthesized sci-fi SFX">
+      <span class="sound-bars"><span></span><span></span><span></span></span>
+      <span id="sound-text">SFX ON</span>
+    </button>
+    <button class="icon-btn" id="fullscreen-btn" title="Fullscreen immersive mode">
+      <span>⛶</span>
+      <span>FULL</span>
+    </button>
+  </div>
+</header>
+
+<!-- Cinematic Kinetic Narrative Block (Pages 1-6) -->
+<section class="narrative-wrap" id="narrative-box">
+  <div class="scene-kicker" id="scene-kicker">BINARY DETERMINISM</div>
+  <h1 class="scene-title" id="scene-title">The Classical Cage: Strictly Binary</h1>
+  <p class="scene-quote" id="scene-quote">"For the past 70 years, all human computing power has rested on a rigid either-or choice."</p>
+</section>
+
+<!-- Interactive HUD Overlays (Enhance / Perturb the Ongoing Motion Show) -->
+<div class="interactive-hud hidden" id="hud-p2">
+  <div class="hud-card">
+    <div class="hud-readout" id="superposition-formula">
+      |ψ⟩ : α = <span class="hl-cyan">0.71</span> |0⟩ + β = <span class="hl-amber">0.71</span> |1⟩
+    </div>
+    <div class="slider-row">
+      <span>|0⟩</span>
+      <input type="range" class="quantum-slider" id="superposition-slider" min="0" max="1000" value="500" />
+      <span>|1⟩</span>
+    </div>
+  </div>
+</div>
+
+<div class="interactive-hud hidden" id="hud-p3">
+  <div class="hud-card" style="padding: 9px 18px; min-width: auto;">
+    <div class="hud-readout" style="font-size: 11.5px;">
+      AUTO WAVE-FIELD · <span class="hl-cyan">Move cursor to inject ripples</span> · <span class="hl-amber">Click to emit pulse wave</span>
+    </div>
+  </div>
+</div>
+
+<div class="interactive-hud hidden" id="hud-p4">
+  <div class="hud-card">
+    <div class="hud-readout">
+      CORRELATION: <span class="hl-cyan">100.0%</span> &nbsp;|&nbsp; Δt = <span class="hl-amber">0.000 ms</span>
+    </div>
+    <div class="hint-micro" id="entangle-readout">Auto quantum resonance active · Drag left orb to take over spin</div>
+  </div>
+</div>
+
+<div class="interactive-hud hidden" id="hud-p5">
+  <button class="neon-action-btn" id="observe-btn">[ 👁 OBSERVE ]</button>
+  <div class="hint-micro" id="collapse-subhint">High-dimensional nebula evolving · Click anytime to collapse</div>
+</div>
+
+<div class="interactive-hud hidden" id="hud-p6">
+  <div class="hud-card">
+    <div class="hud-readout">
+      ENV TEMP: <span class="hl-red" id="temp-readout">0.01 K</span> &nbsp;|&nbsp; COHERENCE: <span class="hl-cyan" id="coherence-readout">99.9%</span>
+    </div>
+    <div class="slider-row">
+      <span>0.01 K</span>
+      <input type="range" class="quantum-slider thermal-slider" id="temp-slider" min="0" max="1000" value="0" />
+      <span>300 K</span>
+    </div>
+  </div>
+</div>
+
+<!-- Page 7 Epilogue Centerpiece -->
+<section class="epilogue-center" id="epilogue-box">
+  <div class="epilogue-badge">
+    <div class="epilogue-label">QUANTUM TELEMETRY ARCHIVE</div>
+    <div class="epilogue-stat">
+      During this journey, you collapsed<span class="epilogue-count" id="final-collapse-count">0</span>quantum states
+    </div>
+  </div>
+  <p class="epilogue-quote">"We are rewriting the future of computation using the fundamental rules of the universe."</p>
+  <div class="epilogue-footer">
+    <button class="restart-btn" id="restart-btn">← Experience Again</button>
+    <div class="epilogue-author">@ShuaiBei4002</div>
+  </div>
+</section>
+
+<!-- Bottom Bar -->
+<footer class="bottom-bar">
+  <div class="kbd-hint">← → / SPACE Seamless Morph Transition</div>
+  <nav class="progress-nav" id="progress-nav" aria-label="Chapter progress"></nav>
+  <div class="right-nav-area">
+    <span class="watermark-corner" id="corner-watermark">@ShuaiBei4002</span>
+    <button class="next-btn" id="next-btn">Enter the Quantum Realm →</button>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const BGM_START_OFFSET = 0;
+  const BGM_BASE_VOLUME = 0.88;
+
+  /* =========================================================================
+     1. CHAPTER SCRIPT & GLOBAL CINEMA STATE
+     ========================================================================= */
+  const CHAPTERS = [
+    {
+      tag: '01 / CLASSICAL BIT',
+      kicker: 'BINARY DETERMINISM',
+      title: 'The Classical Cage: Strictly Binary',
+      quote: '"For the past 70 years, all human computing power has rested on a rigid either-or choice."',
+      nextText: 'Enter the Quantum Realm →'
+    },
+    {
+      tag: '02 / SUPERPOSITION',
+      kicker: 'BLOCH STATE VECTOR',
+      title: 'Superposition: Beyond Bounds, All Is Wave',
+      quote: '"A qubit refuses the binary choice—until you look, it is simultaneously 0 and 1."',
+      nextText: 'Next →'
+    },
+    {
+      tag: '03 / INTERFERENCE',
+      kicker: 'PROBABILITY AMPLITUDE',
+      title: 'Interference: Ripples of Parallel Possibilities',
+      quote: '"It is not mere probability, but waves that amplify or cancel. Wrong answers annihilate each other while the right one emerges."',
+      nextText: 'Next →'
+    },
+    {
+      tag: '04 / ENTANGLEMENT',
+      kicker: 'NON-LOCAL RESONANCE',
+      title: 'Entanglement: Resonance Beyond Light Speed',
+      quote: '"Place two qubits at opposite ends of the universe. Change one, and the other responds in zero seconds."',
+      nextText: 'Next →'
+    },
+    {
+      tag: '05 / MEASUREMENT COLLAPSE',
+      kicker: 'WAVEFUNCTION EIGENSTATE',
+      title: 'Collapse: Truth in a Single Instant',
+      quote: '"Look at it once, and every parallel path vanishes at once. Observation is where the magic ends."',
+      nextText: 'Next →'
+    },
+    {
+      tag: '06 / DECOHERENCE',
+      kicker: 'THERMAL ENTROPY',
+      title: 'Decoherence: The Fragile Quantum Dream',
+      quote: '"A speck of dust, a whisper of heat, a single breath can shatter superposition. That is why quantum computers hide inside fridges colder than deep space."',
+      nextText: 'Next →'
+    },
+    {
+      tag: '07 / THE FUTURE',
+      kicker: 'BEYOND CLASSICAL HORIZON',
+      title: 'Epilogue: From Compute to the Future',
+      quote: '"We are rewriting the future of computation using the fundamental rules of the universe."',
+      nextText: ''
+    }
+  ];
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+  const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  const state = {
+    page: 0,
+    prevPage: 0,
+    morphT: 1,           // 0 -> 1 unified single-shot morph progress
+    morphDuration: 1.35, // seconds for dramatic morph transition
+    morphMode: 'none',   // '01-02', '02-03', '03-04', '04-05', '05-06', '06-07', or 'generic'
+    sceneAge: 0,
+    time: 0,
+    dt: 0.016,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    dpr: Math.min(window.devicePixelRatio || 1, 2),
+
+    // Virtual 3D Cinema Camera Rig
+    cam: {
+      zOffset: 0,
+      targetZ: 0,
+      pitch: 0,
+      yaw: 0,
+      roll: 0,
+      shake: 0,
+      flash: 0
+    },
+
+    mouse: {
+      x: window.innerWidth * 0.5,
+      y: window.innerHeight * 0.5,
+      nx: 0,
+      ny: 0,
+      vx: 0,
+      vy: 0,
+      down: false
+    },
+
+    autoTour: false,
+    autoTourTimer: 0,
+    totalCollapses: 0,
+
+    // Page 01: Auto Clock-Driven Mechanical Bit + Manual Override
+    p1: {
+      bit: 0,
+      animPos: 0,
+      animVel: 0,
+      flash: 0,
+      autoClockTimer: 0,
+      manualHoldTimer: 0,
+      pulseWaveR: 0,
+      hoverSwitch: false
+    },
+
+    // Page 02: Auto Precessing Bloch Superposition + Slider Override
+    p2: {
+      ratio: 0.5,
+      smoothRatio: 0.5,
+      manualHoldTimer: 0,
+      phaseWave: 0
+    },
+
+    // Page 03: Auto Wandering Wave Sources + User Cursor Ripples
+    p3: {
+      ripples: [],
+      lastRippleTime: 0,
+      autoEmitterTimer: 0
+    },
+
+    // Page 04: Auto Choreography Resonance + User Zero-Delay Mirror Drag
+    p4: {
+      dragging: false,
+      rotX: 0.28,
+      rotY: 0.4,
+      targetRotX: 0.28,
+      targetRotY: 0.4,
+      scaleA: 1,
+      pulseEnergy: 0.35,
+      autoFlipTimer: 0,
+      pulses: []
+    },
+
+    // Page 05: High-Dimensional Vortex + Auto/Manual Collapse Climax
+    p5: {
+      collapsed: false,
+      result: 1,
+      collapseAnim: 0,
+      shockwave: 0,
+      freezeTimer: 0,
+      autoCycleTimer: 0
+    },
+
+    // Page 06: Thermal Hurricane Storm Cycle + Manual Temp Slider
+    p6: {
+      tempNorm: 0,
+      smoothTemp: 0,
+      manualHoldTimer: 0
+    },
+
+    // Page 07: Singularity Bloom + Aurora Stardust Wake
+    p7: {
+      trail: [],
+      autoCometTimer: 0
+    }
+  };
+
+  /* =========================================================================
+     2. PROCEDURAL WEB AUDIO SYNTHESIZER (CINEMATIC & TACTILE)
+     ========================================================================= */
+  class QuantumCinemaAudio {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.unlocked = false;
+    }
+
+    init() {
+      try {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          Promise.resolve(this.ctx.resume()).catch(() => {});
+        }
+        this.unlocked = true;
+      } catch (_) {
+        this.ctx = null;
+        this.unlocked = false;
+      }
+    }
+
+    playToggle(isOne, subtle = false) {
+      if (!this.enabled || !this.unlocked || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const vol = subtle ? 0.055 : 0.16;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isOne ? 920 : 400, now);
+        osc.frequency.exponentialRampToValueAtTime(isOne ? 1680 : 170, now + 0.065);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } catch (_) {}
+    }
+
+    playMorphWhoosh(mode) {
+      if (!this.enabled || !this.unlocked || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+
+        // Deep cinematic sub-swell + harmonic shimmer
+        const sub = this.ctx.createOscillator();
+        const subG = this.ctx.createGain();
+        sub.type = 'sine';
+        const isImplosion = mode === '04-05' || mode === '06-07';
+        sub.frequency.setValueAtTime(isImplosion ? 140 : 65, now);
+        sub.frequency.exponentialRampToValueAtTime(isImplosion ? 42 : 130, now + 0.75);
+
+        subG.gain.setValueAtTime(0.001, now);
+        subG.gain.linearRampToValueAtTime(0.16, now + 0.22);
+        subG.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+        sub.connect(subG);
+        subG.connect(this.ctx.destination);
+        sub.start(now);
+        sub.stop(now + 0.92);
+
+        // Ethereal chord interval
+        const notes = [261.63, 329.63, 392.0, 493.88, 587.33];
+        const f = notes[state.page % notes.length];
+        [1, 1.5].forEach((m, i) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f * m * 0.85, now);
+          o.frequency.exponentialRampToValueAtTime(f * m, now + 0.55);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.045 / (i + 1), now + 0.18);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(now);
+          o.stop(now + 0.88);
+        });
+      } catch (_) {}
+    }
+
+    playRipple(vol = 0.05) {
+      if (!this.enabled || !this.unlocked || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(580 + Math.random() * 260, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.3);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.34);
+      } catch (_) {}
+    }
+
+    playEntanglePulse(vol = 0.035) {
+      if (!this.enabled || !this.unlocked || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        if (this._lastP && now - this._lastP < 0.09) return;
+        this._lastP = now;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(840, now + 0.12);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      } catch (_) {}
+    }
+
+    playCollapse(bit) {
+      if (!this.enabled || !this.unlocked || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(210, now);
+        sub.frequency.exponentialRampToValueAtTime(36, now + 0.48);
+        sg.gain.setValueAtTime(0.26, now);
+        sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
+        sub.connect(sg);
+        sg.connect(this.ctx.destination);
+        sub.start(now);
+        sub.stop(now + 0.54);
+
+        const base = bit === 1 ? 1046.5 : 783.99;
+        [1, 1.5, 2].forEach((m, i) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(base * m, now + 0.04);
+          g.gain.setValueAtTime(0.075 / (i + 1), now + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(now + 0.04);
+          o.stop(now + 0.8);
+        });
+      } catch (_) {}
+    }
+  }
+
+  const sfx = new QuantumCinemaAudio();
+
+  /* =========================================================================
+     3. CANVAS & PRE-BAKED BOKEH / ADDITIVE GLOW SPRITES (LOCKED 60FPS)
+     ========================================================================= */
+  const canvas = document.getElementById('quantum-canvas');
+  let ctx = null;
+  try {
+    ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
+  } catch (_) {
+    ctx = canvas.getContext('2d');
+  }
+  if (ctx && !ctx.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      this.moveTo(x + rad, y);
+      this.arcTo(x + w, y, x + w, y + h, rad);
+      this.arcTo(x + w, y + h, x, y + h, rad);
+      this.arcTo(x, y + h, x, y, rad);
+      this.arcTo(x, y, x + w, y, rad);
+      this.closePath();
+    };
+  }
+
+  function makeGlowSprite(r, g, b, hotCore = true) {
+    const sz = 64;
+    const off = document.createElement('canvas');
+    off.width = sz;
+    off.height = sz;
+    const c = off.getContext('2d');
+    const h = sz / 2;
+    const gr = c.createRadialGradient(h, h, 0, h, h, h);
+    if (hotCore) {
+      gr.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      gr.addColorStop(0.15, `rgba(${r}, ${g}, ${b}, 0.94)`);
+    } else {
+      gr.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.88)`);
+    }
+    gr.addColorStop(0.42, `rgba(${r}, ${g}, ${b}, 0.34)`);
+    gr.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+    c.fillStyle = gr;
+    c.fillRect(0, 0, sz, sz);
+    return off;
+  }
+
+  const SPRITES = [
+    makeGlowSprite(0, 240, 255, true),   // 0: Aurora Cyan
+    makeGlowSprite(255, 184, 0, true),   // 1: Amber Gold
+    makeGlowSprite(255, 59, 92, true),   // 2: Decoherence Red
+    makeGlowSprite(255, 255, 255, true), // 3: Incandescent White
+    makeGlowSprite(130, 142, 160, false) // 4: Ash Grey Static
+  ];
+
+  function drawGlow(spriteIdx, x, y, rad, alpha) {
+    if (alpha <= 0.006 || rad <= 0.25) return;
+    ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+    const d = rad * 2;
+    ctx.drawImage(SPRITES[spriteIdx], x - rad, y - rad, d, d);
+  }
+
+  function resize() {
+    try {
+      state.width = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 375);
+      state.height = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 667);
+      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(state.width * state.dpr);
+      canvas.height = Math.floor(state.height * state.dpr);
+      if (ctx) ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    } catch (_) {}
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* =========================================================================
+     4. UNIFIED 2,200-PARTICLE SINGLE-SHOT 3D MORPHING ENGINE
+     ========================================================================= */
+  const N = 2200; // Master persistent particles across all 7 scenes!
+
+  // Current live physical state of each particle
+  const px = new Float32Array(N);
+  const py = new Float32Array(N);
+  const pz = new Float32Array(N);
+  const vx = new Float32Array(N);
+  const vy = new Float32Array(N);
+  const vz = new Float32Array(N);
+  const pSize = new Float32Array(N);
+  const pAlpha = new Float32Array(N);
+  const pColor = new Uint8Array(N); // index into SPRITES
+
+  // Target state computed dynamically by current scene
+  const tx = new Float32Array(N);
+  const ty = new Float32Array(N);
+  const tz = new Float32Array(N);
+  const tSize = new Float32Array(N);
+  const tAlpha = new Float32Array(N);
+  const tColor = new Uint8Array(N);
+
+  // Per-particle intrinsic seeds (spherical coords, lattice uv, random phase)
+  const seedU = new Float32Array(N);
+  const seedV = new Float32Array(N);
+  const seedPhase = new Float32Array(N);
+  const seedSpeed = new Float32Array(N);
+  const fibNx = new Float32Array(N);
+  const fibNy = new Float32Array(N);
+  const fibNz = new Float32Array(N);
+
+  for (let i = 0; i < N; i++) {
+    seedU[i] = Math.random();
+    seedV[i] = Math.random();
+    seedPhase[i] = Math.random() * Math.PI * 2;
+    seedSpeed[i] = (0.4 + Math.random() * 1.3) * (i % 2 === 0 ? 1 : -1);
+
+    // Golden-ratio Fibonacci sphere distribution
+    const phi = Math.acos(1 - 2 * (i + 0.5) / N);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    fibNx[i] = Math.sin(phi) * Math.cos(theta);
+    fibNy[i] = Math.cos(phi);
+    fibNz[i] = Math.sin(phi) * Math.sin(theta);
+
+    // Start dispersed gently in deep space for Page 1 opening convergence
+    px[i] = (Math.random() - 0.5) * 1400;
+    py[i] = (Math.random() - 0.5) * 900;
+    pz[i] = (Math.random() - 0.5) * 900;
+    pSize[i] = 3;
+    pAlpha[i] = 0.5;
+    pColor[i] = 0;
+  }
+
+  // Pre-sample |0⟩ and |1⟩ 3D eigenstate glyph targets for Page 5
+  function sampleGlyph(text) {
+    const off = document.createElement('canvas');
+    const gw = 520, gh = 320;
+    off.width = gw;
+    off.height = gh;
+    const c = off.getContext('2d');
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, gw, gh);
+    c.fillStyle = '#FFF';
+    c.font = '700 185px "JetBrains Mono", Consolas, monospace';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, gw / 2, gh / 2);
+    const data = c.getImageData(0, 0, gw, gh).data;
+    const pts = [];
+    for (let y = 0; y < gh; y += 3) {
+      for (let x = 0; x < gw; x += 3) {
+        if (data[(y * gw + x) * 4] > 128) {
+          pts.push([x - gw / 2, y - gh / 2]);
+        }
+      }
+    }
+    const outX = new Float32Array(N);
+    const outY = new Float32Array(N);
+    const outZ = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const p = pts[(i * 67 + 13) % pts.length] || [0, 0];
+      outX[i] = p[0] + (Math.random() - 0.5) * 3;
+      outY[i] = p[1] + (Math.random() - 0.5) * 3;
+      outZ[i] = (Math.random() - 0.5) * 22;
+    }
+    return { x: outX, y: outY, z: outZ };
+  }
+
+  const GLYPH_0 = sampleGlyph('|0⟩');
+  const GLYPH_1 = sampleGlyph('|1⟩');
+
+  // Background Ambient Deep-Space Stars (Always active for cinematic depth)
+  const BG_STARS = 180;
+  const bgStars = Array.from({ length: BG_STARS }, () => ({
+    x: (Math.random() - 0.5) * 2400,
+    y: (Math.random() - 0.5) * 1600,
+    z: -200 + Math.random() * 1400,
+    size: 1.0 + Math.random() * 2.2,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  /* =========================================================================
+     5. 3D CAMERA PROJECTION & DEPTH-OF-FIELD ENGINE
+     ========================================================================= */
+  function rotate3D(x, y, z, rx, ry, rz) {
+    const cy = Math.cos(ry), sy = Math.sin(ry);
+    const x1 = x * cy - z * sy;
+    const z1 = z * cy + x * sy;
+    const cx = Math.cos(rx), sx = Math.sin(rx);
+    const y2 = y * cx - z1 * sx;
+    const z2 = z1 * cx + y * sx;
+    if (rz) {
+      const cz = Math.cos(rz), sz = Math.sin(rz);
+      return { x: x1 * cz - y2 * sz, y: y2 * cz + x1 * sz, z: z2 };
+    }
+    return { x: x1, y: y2, z: z2 };
+  }
+
+  function projectCam(x, y, z, cx, cy, fov = 620) {
+    const rot = rotate3D(x, y, z, state.cam.pitch, state.cam.yaw, state.cam.roll);
+    const zCam = rot.z + 520 + state.cam.zOffset;
+    if (zCam < 35) return null;
+    const scale = fov / zCam;
+    return {
+      sx: cx + rot.x * scale,
+      sy: cy + rot.y * scale,
+      scale,
+      zCam
+    };
+  }
+
+  /* =========================================================================
+     6. TARGET FIELD GENERATORS FOR EACH OF THE 7 SCENES (100% LIVE MOTION!)
+     ========================================================================= */
+
+  // SCENE 01: Classical Bit — Auto-pulsing 3D Mechanical Switch + Wave-Scanned Matrix Grid
+  function computeTargetsPage1(w, h, t) {
+    const p1 = state.p1;
+    // Automatic rhythmic binary clock toggle when user isn't manually clicking
+    if (p1.manualHoldTimer > 0) {
+      p1.manualHoldTimer -= state.dt;
+    } else {
+      p1.autoClockTimer += state.dt;
+      if (p1.autoClockTimer > 2.35) {
+        p1.autoClockTimer = 0;
+        p1.bit = p1.bit === 0 ? 1 : 0;
+        p1.flash = 0.85;
+        p1.pulseWaveR = 1;
+        sfx.playToggle(p1.bit === 1, true);
+      }
+    }
+
+    // Spring-damped mechanical snap
+    const force = (p1.bit - p1.animPos) * 250;
+    p1.animVel = (p1.animVel + force * state.dt) * Math.pow(0.0006, state.dt);
+    p1.animPos += p1.animVel * state.dt;
+    p1.flash = Math.max(0, p1.flash - state.dt * 2.6);
+    if (p1.pulseWaveR > 0) {
+      p1.pulseWaveR += state.dt * 680;
+      if (p1.pulseWaveR > 1400) p1.pulseWaveR = 0;
+    }
+
+    const isOn = p1.bit === 1;
+    const lit = clamp(p1.animPos, 0, 1);
+    const baseR = Math.min(w, h) * 0.2;
+    const chassisW = baseR * 1.85;
+    const chassisH = baseR * 1.05;
+    const travel = (chassisW * 0.84 - chassisH * 0.74) * 0.5;
+    const knobX = lerp(-travel, travel, lit);
+    const knobR = chassisH * 0.33;
+
+    // Partition 2,200 particles into mechanical switch components so 01->02 shatters EVERY line!
+    // [0..599]: Outer Rotating Vernier Degree Ring
+    // [600..1149]: Metallic Bezel Pill Outline
+    // [1150..1649]: Sliding Actuator Core Sphere/Disc
+    // [1650..2199]: 3D Perspective Background Clock Matrix Grid
+    for (let i = 0; i < N; i++) {
+      if (i < 600) {
+        const ang = (i / 600) * Math.PI * 2 + t * 0.14 * (i % 2 === 0 ? 1 : -0.5);
+        const ringR = baseR * (i % 10 === 0 ? 1.38 : 1.31);
+        tx[i] = Math.cos(ang) * ringR;
+        ty[i] = Math.sin(ang) * ringR - 18;
+        tz[i] = Math.sin(ang * 4 + t * 2) * 8;
+        tColor[i] = isOn ? (i % 12 === 0 ? 3 : 0) : 4;
+        tSize[i] = i % 10 === 0 ? 3.8 : 2.3;
+        tAlpha[i] = isOn ? 0.78 : 0.32;
+      } else if (i < 1150) {
+        // Pill stadium perimeter
+        const u = (i - 600) / 550;
+        const perimAngle = u * Math.PI * 2;
+        const straight = (chassisW - chassisH) * 0.5;
+        const cr = chassisH * 0.5;
+        let bx, by;
+        const c = Math.cos(perimAngle), s = Math.sin(perimAngle);
+        bx = Math.sign(c) * straight * Math.pow(Math.abs(c), 0.35) + c * cr * 0.65;
+        // Exact stadium mapping:
+        if (u < 0.25) {
+          const a = -Math.PI / 2 + (u / 0.25) * Math.PI;
+          bx = straight + Math.cos(a) * cr;
+          by = Math.sin(a) * cr;
+        } else if (u < 0.5) {
+          bx = lerp(straight, -straight, (u - 0.25) / 0.25);
+          by = cr;
+        } else if (u < 0.75) {
+          const a = Math.PI / 2 + ((u - 0.5) / 0.25) * Math.PI;
+          bx = -straight + Math.cos(a) * cr;
+          by = Math.sin(a) * cr;
+        } else {
+          bx = lerp(-straight, straight, (u - 0.75) / 0.25);
+          by = -cr;
+        }
+        tx[i] = bx;
+        ty[i] = by - 18;
+        tz[i] = (seedU[i] - 0.5) * 18;
+        // Traveling electrical charge pulse along chassis!
+        const charge = Math.pow(0.5 + 0.5 * Math.sin(u * Math.PI * 4 - t * 5), 6);
+        tColor[i] = isOn ? (charge > 0.6 ? 3 : 0) : 4;
+        tSize[i] = 2.6 + charge * 2.5;
+        tAlpha[i] = (isOn ? 0.75 : 0.35) + charge * 0.25;
+      } else if (i < 1650) {
+        // Actuator Knob Disc
+        const idx = i - 1150;
+        const rNorm = Math.sqrt((idx + 0.5) / 500);
+        const ang = idx * 2.39996 + t * (isOn ? 1.6 : 0.35);
+        tx[i] = knobX + Math.cos(ang) * knobR * rNorm;
+        ty[i] = -18 + Math.sin(ang) * knobR * rNorm;
+        tz[i] = -16 - Math.sqrt(Math.max(0, 1 - rNorm * rNorm)) * 22;
+        tColor[i] = isOn ? (rNorm < 0.45 ? 3 : 0) : 4;
+        tSize[i] = isOn ? 4.2 : 2.8;
+        tAlpha[i] = isOn ? 0.92 : 0.38;
+      } else {
+        // 550 Background Clock-Wave Matrix Nodes
+        const idx = i - 1650;
+        const cols = 25, rows = 22;
+        const gx = ((idx % cols) / (cols - 1) - 0.5) * w * 1.18;
+        const gy = (Math.floor(idx / cols) / (rows - 1) - 0.5) * h * 1.05;
+        const dist = Math.hypot(gx, gy);
+        const waveHit = p1.pulseWaveR > 0 ? Math.max(0, 1 - Math.abs(dist - p1.pulseWaveR) / 110) : 0;
+        tx[i] = gx;
+        ty[i] = gy;
+        tz[i] = 160 - waveHit * 35;
+        tColor[i] = waveHit > 0.35 ? 0 : (isOn ? 3 : 4);
+        tSize[i] = 2.2 + waveHit * 4.5;
+        tAlpha[i] = (isOn ? 0.34 : 0.14) + waveHit * 0.65;
+      }
+    }
+  }
+
+  // SCENE 02: Superposition — Auto-Precessing 3D Bloch Sphere & Harmonic Probability Waves
+  const elSuperSlider = document.getElementById('superposition-slider');
+  const elSuperFormula = document.getElementById('superposition-formula');
+
+  function updateSuperFormulaDOM(ratio) {
+    const theta = ratio * Math.PI;
+    const a = Math.cos(theta * 0.5).toFixed(2);
+    const b = Math.sin(theta * 0.5).toFixed(2);
+    elSuperFormula.innerHTML = `|ψ⟩ : α = <span class="hl-cyan">${a}</span> |0⟩ + β = <span class="hl-amber">${b}</span> |1⟩`;
+  }
+
+  function computeTargetsPage2(w, h, t) {
+    const p2 = state.p2;
+    // Continuous zero-interaction harmonic oscillation of superposition state!
+    if (p2.manualHoldTimer > 0) {
+      p2.manualHoldTimer -= state.dt;
+    } else {
+      p2.ratio = 0.5 + 0.42 * Math.sin(t * 0.85);
+      if (state.page === 1) {
+        elSuperSlider.value = String(Math.round(p2.ratio * 1000));
+        updateSuperFormulaDOM(p2.ratio);
+      }
+    }
+    p2.smoothRatio = lerp(p2.smoothRatio, p2.ratio, 0.1);
+    p2.phaseWave += state.dt * 2.4;
+
+    const rad = Math.min(w, h) * 0.27;
+    const thetaState = p2.smoothRatio * Math.PI;
+    const spinY = t * 0.52;
+
+    // [0..999]: Glowing Latitude & Longitude Rings with Traveling Phase Pulses
+    // [1000..1899]: Quantum Probability Shell Cloud Breathing with |ψ⟩
+    // [1900..2199]: Luminous State Vector Pointer |ψ⟩ & Spiral Phase Ribbon
+    for (let i = 0; i < N; i++) {
+      if (i < 1000) {
+        const ringId = i % 8;
+        const u = Math.floor(i / 8) / 125;
+        const a = u * Math.PI * 2;
+        let lx, ly, lz;
+        if (ringId < 5) {
+          // 5 Latitude rings
+          const latSins = [-0.72, -0.38, 0, 0.38, 0.72];
+          const ls = latSins[ringId];
+          const rr = Math.sqrt(1 - ls * ls) * rad;
+          lx = Math.cos(a + spinY) * rr;
+          ly = -ls * rad - 16;
+          lz = Math.sin(a + spinY) * rr;
+        } else {
+          // 3 Rotating Meridians
+          const mAng = ((ringId - 5) / 3) * Math.PI + spinY;
+          lx = Math.sin(a) * Math.cos(mAng) * rad;
+          ly = -Math.cos(a) * rad - 16;
+          lz = Math.sin(a) * Math.sin(mAng) * rad;
+        }
+        const pulse = Math.pow(0.5 + 0.5 * Math.sin(a * 3 - t * 4 + ringId), 5);
+        tx[i] = lx;
+        ty[i] = ly;
+        tz[i] = lz;
+        tColor[i] = ringId === 2 ? (pulse > 0.6 ? 3 : 0) : (pulse > 0.7 ? 1 : 0);
+        tSize[i] = 2.4 + pulse * 3.0;
+        tAlpha[i] = 0.42 + pulse * 0.48;
+      } else if (i < 1900) {
+        const breathe = 1 + 0.06 * Math.sin(t * 2.6 + seedPhase[i]);
+        const rOrb = rad * (0.94 + seedU[i] * 0.22) * breathe;
+        const rot = rotate3D(
+          fibNx[i] * rOrb,
+          fibNy[i] * rOrb,
+          fibNz[i] * rOrb,
+          Math.sin(t * 0.4) * 0.15,
+          spinY + t * seedSpeed[i] * 0.22,
+          0
+        );
+        // Probability density highlights particles near |ψ⟩ polar angle!
+        const pTheta = Math.acos(clamp(-fibNy[i], -1, 1));
+        const resonance = Math.max(0, 1 - Math.abs(pTheta - thetaState) * 1.35);
+        tx[i] = rot.x;
+        ty[i] = rot.y - 16;
+        tz[i] = rot.z;
+        tColor[i] = resonance > 0.65 ? (i % 3 === 0 ? 1 : 0) : (pTheta > Math.PI * 0.5 ? 1 : 0);
+        tSize[i] = 2.5 + resonance * 4.2;
+        tAlpha[i] = 0.25 + resonance * 0.68;
+      } else {
+        // |ψ⟩ Vector Shaft & Ribbon Wake (300 dense glowing particles!)
+        const idx = i - 1900;
+        if (idx < 160) {
+          // Shaft from center (0,-16,0) to tip
+          const s = idx / 159;
+          const ph = p2.phaseWave;
+          tx[i] = Math.sin(thetaState) * Math.cos(ph) * rad * s;
+          ty[i] = -Math.cos(thetaState) * rad * s - 16;
+          tz[i] = Math.sin(thetaState) * Math.sin(ph) * rad * s;
+          tColor[i] = s > 0.88 ? 3 : 0;
+          tSize[i] = s > 0.9 ? 7.5 : (3.2 + s * 2.5);
+          tAlpha[i] = 0.88;
+        } else {
+          // Trailing ribbon arc behind |ψ⟩ tip
+          const wIdx = (idx - 160) / 140;
+          const ph = p2.phaseWave - wIdx * 1.45;
+          const thHist = (0.5 + 0.42 * Math.sin((t - wIdx * 0.6) * 0.85)) * Math.PI;
+          const useTh = p2.manualHoldTimer > 0 ? thetaState : thHist;
+          tx[i] = Math.sin(useTh) * Math.cos(ph) * rad;
+          ty[i] = -Math.cos(useTh) * rad - 16;
+          tz[i] = Math.sin(useTh) * Math.sin(ph) * rad;
+          tColor[i] = wIdx < 0.25 ? 0 : 1;
+          tSize[i] = (1 - wIdx) * 5.2 + 1.5;
+          tAlpha[i] = (1 - wIdx) * 0.72;
+        }
+      }
+    }
+  }
+
+  // SCENE 03: Probability Cloud & Interference — Live Dual-Slit Wave Ocean + Auto & Cursor Ripples
+  function spawnWaveRipple(worldX, worldZ, strength = 1.1) {
+    state.p3.ripples.push({ x: worldX, z: worldZ, born: state.time, strength });
+    if (state.p3.ripples.length > 14) state.p3.ripples.shift();
+  }
+
+  function computeTargetsPage3(w, h, t) {
+    const p3 = state.p3;
+    // Automatic wandering quantum wave packets so Page 3 is an undulating spectacle hands-off!
+    p3.autoEmitterTimer += state.dt;
+    if (p3.autoEmitterTimer > 1.15) {
+      p3.autoEmitterTimer = 0;
+      const wx = Math.sin(t * 1.3) * w * 0.28;
+      const wz = Math.cos(t * 0.9) * 220;
+      spawnWaveRipple(wx, wz, 0.95);
+    }
+
+    for (let k = p3.ripples.length - 1; k >= 0; k--) {
+      if (t - p3.ripples[k].born > 3.5) p3.ripples.splice(k, 1);
+    }
+
+    // 55 cols x 40 rows = 2,200 exact 3D wave-surface lattice particles!
+    const cols = 55;
+    const rows = 40;
+    const spanX = Math.max(w * 1.15, 1100);
+    const spanZ = 820;
+    const slitSep = spanX * 0.16;
+    const s1x = -slitSep, s1z = 160;
+    const s2x = slitSep, s2z = 160;
+    const kFreq = 0.036;
+    const omega = 5.2;
+
+    for (let i = 0; i < N; i++) {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      const gx = (c / (cols - 1) - 0.5) * spanX;
+      const gz = (r / (rows - 1) - 0.5) * spanZ;
+
+      const d1 = Math.hypot(gx - s1x, gz - s1z);
+      const d2 = Math.hypot(gx - s2x, gz - s2z);
+      const w1 = Math.sin(d1 * kFreq - t * omega);
+      const w2 = Math.sin(d2 * kFreq - t * omega);
+
+      let extra = 0;
+      for (let k = 0; k < p3.ripples.length; k++) {
+        const rp = p3.ripples[k];
+        const age = t - rp.born;
+        const dist = Math.hypot(gx - rp.x, gz - rp.z);
+        const front = age * 260;
+        const diff = Math.abs(dist - front);
+        if (diff < 140) {
+          extra += Math.sin(dist * 0.065 - t * 10) * (1 - diff / 140) * Math.exp(-age * 0.7) * rp.strength * 1.35;
+        }
+      }
+
+      const amp = (w1 + w2) * 0.5 + extra;
+      const crest = clamp((amp + 1.1) / 2.2, 0, 1.5);
+
+      tx[i] = gx;
+      // Camera tilted above a 3D undulating wave ocean!
+      ty[i] = 48 - amp * 38 + (gz / spanZ) * 150;
+      tz[i] = gz;
+
+      if (crest < 0.25) {
+        // Destructive interference: cancels into pitch-black trough!
+        tColor[i] = 0;
+        tSize[i] = 1.2;
+        tAlpha[i] = 0.03;
+      } else if (crest > 0.94) {
+        // Constructive interference: blazes incandescent white!
+        tColor[i] = 3;
+        tSize[i] = 5.8 + crest * 2.4;
+        tAlpha[i] = 0.96;
+      } else {
+        tColor[i] = w2 > w1 + 0.2 ? 1 : 0;
+        tSize[i] = 2.6 + crest * 3.8;
+        tAlpha[i] = Math.pow(crest, 1.7) * 0.78;
+      }
+    }
+  }
+
+  // SCENE 04: Quantum Entanglement — Auto Resonance Choreography + Zero-Latency Mirror Drag
+  const elEntangleReadout = document.getElementById('entangle-readout');
+
+  function computeTargetsPage4(w, h, t) {
+    const p4 = state.p4;
+    const span = Math.min(w * 0.27, 320);
+    const orbR = Math.min(w, h) * 0.145;
+
+    if (!p4.dragging) {
+      // Automatic dramatic entanglement choreography: periodic sudden quantum spin-flips & photon bursts!
+      p4.autoFlipTimer += state.dt;
+      p4.targetRotY += state.dt * 0.95;
+      p4.targetRotX = 0.35 * Math.sin(t * 1.4);
+      p4.scaleA = 1 + 0.07 * Math.sin(t * 3.2);
+
+      if (p4.autoFlipTimer > 2.1) {
+        p4.autoFlipTimer = 0;
+        p4.targetRotY += 1.35;
+        p4.pulseEnergy = 0.95;
+        p4.pulses.push({ u: 0.02, dir: 1 }, { u: 0.98, dir: -1 });
+        if (state.page === 3) sfx.playEntanglePulse(0.028);
+      }
+    }
+
+    p4.rotX = lerp(p4.rotX, p4.targetRotX, 0.28);
+    p4.rotY = lerp(p4.rotY, p4.targetRotY, 0.28);
+    p4.pulseEnergy = Math.max(0.18, p4.pulseEnergy - state.dt * 1.4);
+
+    // Subtle figure-8 orbital hover of the twin spheres
+    const bobY = Math.sin(t * 1.8) * 14;
+    const leftCx = -span;
+    const leftCy = -18 + bobY;
+    const rightCx = span;
+    const rightCy = -18 - bobY; // Mirror vertical levitation too!
+
+    const rA = orbR * p4.scaleA;
+    const rB = orbR * clamp(2 - p4.scaleA, 0.78, 1.26);
+
+    // [0..899]: Left Aurora Cyan Sphere + Gyro Rings
+    // [900..1799]: Right Amber Gold Sphere (Exact 0ms Mirror Spin: -rotX + PI, -rotY)
+    // [1800..2199]: Multi-Harmonic Oscillating Laser Energy String & Photon Packets
+    for (let i = 0; i < N; i++) {
+      if (i < 900) {
+        if (i < 680) {
+          const k = i;
+          const phi = Math.acos(1 - 2 * (k + 0.5) / 680);
+          const th = Math.PI * (1 + Math.sqrt(5)) * k;
+          const lx = Math.sin(phi) * Math.cos(th) * rA;
+          const ly = Math.cos(phi) * rA;
+          const lz = Math.sin(phi) * Math.sin(th) * rA;
+          const rot = rotate3D(lx, ly, lz, p4.rotX, p4.rotY, 0);
+          tx[i] = leftCx + rot.x;
+          ty[i] = leftCy + rot.y;
+          tz[i] = rot.z;
+          tColor[i] = k % 18 === 0 ? 3 : 0;
+          tSize[i] = 3.0 + p4.pulseEnergy * 1.6;
+          tAlpha[i] = 0.72;
+        } else {
+          // Gyro ring & spin axis around Left Sphere
+          const u = (i - 680) / 220;
+          const a = u * Math.PI * 2;
+          const rot = rotate3D(Math.cos(a) * rA * 1.24, Math.sin(a * 2) * rA * 0.25, Math.sin(a) * rA * 1.24, p4.rotX, p4.rotY, 0.4);
+          tx[i] = leftCx + rot.x;
+          ty[i] = leftCy + rot.y;
+          tz[i] = rot.z;
+          tColor[i] = 3;
+          tSize[i] = 2.8;
+          tAlpha[i] = 0.65;
+        }
+      } else if (i < 1800) {
+        const idx = i - 900;
+        const mRx = -p4.rotX + Math.PI;
+        const mRy = -p4.rotY;
+        if (idx < 680) {
+          const phi = Math.acos(1 - 2 * (idx + 0.5) / 680);
+          const th = Math.PI * (1 + Math.sqrt(5)) * idx;
+          const lx = Math.sin(phi) * Math.cos(th) * rB;
+          const ly = Math.cos(phi) * rB;
+          const lz = Math.sin(phi) * Math.sin(th) * rB;
+          const rot = rotate3D(lx, ly, lz, mRx, mRy, 0);
+          tx[i] = rightCx + rot.x;
+          ty[i] = rightCy + rot.y;
+          tz[i] = rot.z;
+          tColor[i] = idx % 18 === 0 ? 3 : 1;
+          tSize[i] = 3.0 + p4.pulseEnergy * 1.6;
+          tAlpha[i] = 0.72;
+        } else {
+          const u = (idx - 680) / 220;
+          const a = u * Math.PI * 2;
+          const rot = rotate3D(Math.cos(a) * rB * 1.24, Math.sin(a * 2) * rB * 0.25, Math.sin(a) * rB * 1.24, mRx, mRy, -0.4);
+          tx[i] = rightCx + rot.x;
+          ty[i] = rightCy + rot.y;
+          tz[i] = rot.z;
+          tColor[i] = 3;
+          tSize[i] = 2.8;
+          tAlpha[i] = 0.65;
+        }
+      } else {
+        // 400 Laser String Particles Connecting Left & Right Orbs
+        const idx = i - 1800;
+        const strand = idx % 3;
+        const u = Math.floor(idx / 3) / 133;
+        const env = Math.sin(u * Math.PI);
+        const freq = strand === 0 ? 5 : (strand === 1 ? 9 : 13);
+        const amp = (8 + p4.pulseEnergy * 34) * env;
+        const waveY = Math.sin(u * Math.PI * freq - t * 14 + strand * 2.1) * amp;
+        const waveZ = Math.cos(u * Math.PI * freq - t * 11 + strand) * amp * 0.6;
+
+        tx[i] = lerp(leftCx, rightCx, u);
+        ty[i] = lerp(leftCy, rightCy, u) + waveY;
+        tz[i] = waveZ;
+
+        const packetGlow = Math.pow(0.5 + 0.5 * Math.sin(u * Math.PI * 6 - t * 18), 8);
+        tColor[i] = packetGlow > 0.55 ? 3 : (u < 0.5 ? 0 : 1);
+        tSize[i] = 2.4 + packetGlow * 5.2 + p4.pulseEnergy * 1.8;
+        tAlpha[i] = 0.5 + packetGlow * 0.5;
+      }
+    }
+  }
+
+  // SCENE 05: Measurement Collapse — Hyper-Dimensional Swirling Nebula + Auto & Manual Explosive Collapse
+  const elObserveBtn = document.getElementById('observe-btn');
+  const elCollapseHint = document.getElementById('collapse-subhint');
+
+  function syncPage5UI() {
+    if (state.p5.collapsed) {
+      elObserveBtn.textContent = 'Reset Superposition';
+      elObserveBtn.classList.add('secondary');
+      elCollapseHint.textContent = `Wavefunction collapsed to eigenstate |${state.p5.result}⟩ · Total manual collapses: ${state.totalCollapses}`;
+    } else {
+      elObserveBtn.textContent = '[ 👁 OBSERVE ]';
+      elObserveBtn.classList.remove('secondary');
+      elCollapseHint.textContent = 'High-dimensional nebula evolving · Click button or canvas to collapse';
+    }
+  }
+
+  function triggerCollapse(isUserClick = true) {
+    const p5 = state.p5;
+    if (p5.collapsed) return;
+    p5.collapsed = true;
+    p5.result = Math.random() < 0.5 ? 0 : 1;
+    p5.collapseAnim = 0;
+    p5.freezeTimer = 0.06;
+    p5.shockwave = 0.01;
+    p5.autoCycleTimer = 0;
+    state.cam.shake = 18;
+    state.cam.flash = 0.45;
+    if (isUserClick) state.totalCollapses += 1;
+    sfx.playCollapse(p5.result);
+    syncPage5UI();
+  }
+
+  function resetPage5Cloud() {
+    const p5 = state.p5;
+    p5.collapsed = false;
+    p5.collapseAnim = 0;
+    p5.shockwave = 0;
+    p5.autoCycleTimer = 0;
+    // Give particles an outward rebirth swirl impulse!
+    for (let i = 0; i < N; i++) {
+      vx[i] += fibNx[i] * 260;
+      vy[i] += fibNy[i] * 260;
+      vz[i] += fibNz[i] * 260;
+    }
+    sfx.playMorphWhoosh('05-reset');
+    syncPage5UI();
+  }
+
+  function computeTargetsPage5(w, h, t) {
+    const p5 = state.p5;
+    const scale = clamp(Math.min(w, h) / 700, 0.72, 1.25);
+
+    if (p5.collapsed) {
+      if (p5.freezeTimer > 0) {
+        p5.freezeTimer -= state.dt;
+      } else {
+        p5.collapseAnim = clamp(p5.collapseAnim + state.dt * 2.6, 0, 1);
+      }
+      if (p5.shockwave > 0 && p5.shockwave < 1.5) {
+        p5.shockwave += state.dt * 2.0;
+      }
+    } else if (state.page === 4 && state.morphT >= 1) {
+      // Automatic showcase pulse if user watches hands-off for 4.2s: auto-demonstrates collapse & re-expansion!
+      p5.autoCycleTimer += state.dt;
+      if (p5.autoCycleTimer > 4.2) {
+        triggerCollapse(false);
+        setTimeout(() => {
+          if (state.page === 4 && state.p5.collapsed) resetPage5Cloud();
+        }, 4200);
+      }
+    }
+
+    const glyph = p5.result === 1 ? GLYPH_1 : GLYPH_0;
+    const lockEase = easeOutCubic(p5.collapseAnim);
+
+    for (let i = 0; i < N; i++) {
+      // Multi-shell 4D-inspired torus-vortex nebula when in superposition
+      const shell = i % 4;
+      const baseRad = (95 + shell * 52 + Math.sin(t * 3 + seedPhase[i]) * 24) * scale;
+      const orbitA = seedPhase[i] + t * seedSpeed[i] * (1.4 + shell * 0.35);
+      const tiltA = (shell - 1.5) * 0.65 + Math.sin(t * 0.8 + shell) * 0.35;
+
+      let nx = Math.cos(orbitA) * baseRad;
+      let ny = Math.sin(orbitA) * baseRad * 0.48;
+      let nz = Math.sin(orbitA) * baseRad * 0.88;
+      const rot = rotate3D(nx, ny, nz, tiltA, t * 0.45 * (shell % 2 === 0 ? 1 : -1), tiltA * 0.5);
+
+      if (!p5.collapsed) {
+        tx[i] = rot.x;
+        ty[i] = rot.y - 18;
+        tz[i] = rot.z;
+        const shimmer = Math.pow(0.5 + 0.5 * Math.sin(t * 6 + i), 4);
+        tColor[i] = shimmer > 0.78 ? 3 : (i % 4 === 0 ? 1 : 0);
+        tSize[i] = (2.5 + shimmer * 3.8) * scale;
+        tAlpha[i] = 0.55 + shimmer * 0.4;
+      } else {
+        if (i < N - 180) {
+          // Implode & lock onto monumental 3D |0⟩ or |1⟩ glyph!
+          const pinch = Math.sin(p5.collapseAnim * Math.PI) * -0.42;
+          tx[i] = lerp(rot.x * (1 + pinch), glyph.x[i] * scale, lockEase);
+          ty[i] = lerp(rot.y * (1 + pinch), glyph.y[i] * scale - 18, lockEase);
+          tz[i] = lerp(rot.z * (1 + pinch), glyph.z[i], lockEase);
+          tColor[i] = i % 6 === 0 ? 3 : (p5.result === 1 ? 1 : 0);
+          tSize[i] = 3.2 * scale;
+          tAlpha[i] = 0.88;
+        } else {
+          // Outward measurement shockwave sparks
+          const burstR = (140 + seedU[i] * 360) * lockEase;
+          tx[i] = fibNx[i] * burstR;
+          ty[i] = fibNy[i] * burstR - 18;
+          tz[i] = fibNz[i] * burstR;
+          tColor[i] = 3;
+          tSize[i] = (1 - lockEase) * 5.5;
+          tAlpha[i] = Math.max(0, (1 - lockEase) * 0.9);
+        }
+      }
+    }
+  }
+
+  // SCENE 06: Decoherence — Auto Thermal Hurricane Storm + Cryogenic Slider Control
+  const elTempSlider = document.getElementById('temp-slider');
+  const elTempReadout = document.getElementById('temp-readout');
+  const elCoherenceReadout = document.getElementById('coherence-readout');
+
+  function updateTempDOM(norm) {
+    const kelvin = norm <= 0.001 ? 0.01 : 0.01 * Math.pow(30000, norm);
+    let tStr = kelvin < 1 ? kelvin.toFixed(2) + ' K' : (kelvin < 10 ? kelvin.toFixed(1) + ' K' : Math.round(kelvin) + ' K');
+    const coh = Math.max(0, (1 - Math.pow(norm, 1.22)) * 99.9);
+    elTempReadout.textContent = tStr;
+    elCoherenceReadout.textContent = coh.toFixed(1) + '%';
+    elCoherenceReadout.className = coh < 35 ? 'hl-red' : 'hl-cyan';
+  }
+
+  function computeTargetsPage6(w, h, t) {
+    const p6 = state.p6;
+    // Automatic dramatic thermal storm wave (0.01K -> 300K shatter -> cryogenic recovery!) unless user holds slider
+    if (p6.manualHoldTimer > 0) {
+      p6.manualHoldTimer -= state.dt;
+    } else if (state.page === 5) {
+      // Smooth dramatic cycle so viewer immediately sees the red thermal storm attack & shatter!
+      const wave = 0.5 - 0.5 * Math.cos(state.sceneAge * 0.72);
+      p6.tempNorm = Math.pow(wave, 1.35);
+      elTempSlider.value = String(Math.round(p6.tempNorm * 1000));
+      updateTempDOM(p6.tempNorm);
+    }
+
+    p6.smoothTemp = lerp(p6.smoothTemp, p6.tempNorm, 0.09);
+    const heat = p6.smoothTemp;
+    const coherence = Math.max(0, 1 - Math.pow(heat, 1.22));
+    const chaos = 1 - coherence;
+
+    if (heat > 0.7 && state.page === 5) {
+      state.cam.shake = Math.max(state.cam.shake, (heat - 0.7) * 14);
+    }
+
+    const rad = Math.min(w, h) * 0.25;
+    const perimMax = Math.max(w, h) * 0.62;
+
+    // [0..1499]: Central Bloch Quantum State (jitters, tears apart, turns dead ash-grey as heat -> 300K)
+    // [1500..2199]: 700 Red Thermal Noise Hurricane Particles (#FF3B5C) sweeping inward from perimeter!
+    for (let i = 0; i < N; i++) {
+      if (i < 1500) {
+        const spin = t * (0.5 + heat * 3.2);
+        const tear = 1 + Math.pow(chaos, 1.65) * (0.85 + seedU[i] * 1.4);
+        const jitter = chaos * 48;
+        const jx = Math.sin(t * 28 + i) * jitter;
+        const jy = Math.cos(t * 25 + i * 1.3) * jitter;
+        const jz = Math.sin(t * 23 + i * 0.7) * jitter;
+
+        const rot = rotate3D(
+          fibNx[i] * rad * tear + jx,
+          fibNy[i] * rad * tear + jy,
+          fibNz[i] * rad * tear + jz,
+          0.25,
+          spin,
+          0
+        );
+        tx[i] = rot.x;
+        ty[i] = rot.y - 16;
+        tz[i] = rot.z;
+
+        if (chaos > 0.58) {
+          tColor[i] = (i % 9 === 0 && chaos < 0.92) ? 2 : 4; // Ash-grey static + red sparks
+        } else {
+          tColor[i] = i % 10 === 0 ? 3 : 0;
+        }
+        tSize[i] = lerp(3.0, 2.2, chaos);
+        tAlpha[i] = lerp(0.72, 0.38, chaos);
+      } else {
+        // Red Thermal Storm Particles
+        const idx = i - 1500;
+        const activeRatio = 0.08 + Math.pow(heat, 1.3) * 0.92;
+        const isActive = (idx / 700) <= activeRatio;
+
+        const stormAng = seedPhase[i] + t * seedSpeed[i] * (0.45 + heat * 2.6);
+        const inward = 0.5 + 0.5 * Math.sin(t * (1.8 + seedU[i] * 4.5) + seedPhase[i]);
+        const minR = lerp(perimMax * 0.75, rad * 0.12, heat);
+        const maxR = lerp(perimMax * 1.05, rad * 1.55, Math.min(1, heat * 1.2));
+        const rNow = isActive ? lerp(minR, maxR, inward) : perimMax * 1.15;
+
+        tx[i] = Math.cos(stormAng) * rNow;
+        ty[i] = Math.sin(stormAng) * rNow * 0.78 - 16;
+        tz[i] = Math.sin(stormAng * 2 + t * 3) * (120 + heat * 180);
+
+        const impact = Math.abs(rNow - rad) < 26 && heat > 0.18;
+        tColor[i] = impact && (i % 3 === 0) ? 3 : 2; // Red #FF3B5C + white impact sparks
+        tSize[i] = isActive ? (3.0 + heat * 4.2 + (impact ? 3 : 0)) : 1.5;
+        tAlpha[i] = isActive ? (0.35 + heat * 0.62) : 0.06;
+      }
+    }
+  }
+
+  // SCENE 07: The Future — Serene Deep-Space Aurora Galaxy & Slowly Pulling-Back Camera
+  function spawnStardust(x, y, vxIn, vyIn) {
+    state.p7.trail.push({
+      x,
+      y,
+      vx: vxIn * 0.1 + (Math.random() - 0.5) * 28,
+      vy: vyIn * 0.1 - 10 + (Math.random() - 0.5) * 28,
+      life: 1,
+      decay: 0.42 + Math.random() * 0.35,
+      size: 4 + Math.random() * 8,
+      gold: Math.random() < 0.25
+    });
+    if (state.p7.trail.length > 260) state.p7.trail.shift();
+  }
+
+  function computeTargetsPage7(w, h, t) {
+    // Expansive, slowly breathing cosmic aurora spiral & receding starfield!
+    const galaxySpan = Math.max(w, h) * 0.85;
+    for (let i = 0; i < N; i++) {
+      if (i < 1500) {
+        // Flowing double-arm Aurora Quantum Spiral Horizon
+        const u = i / 1500;
+        const arm = i % 2;
+        const r = Math.pow(u, 0.72) * galaxySpan;
+        const ang = u * Math.PI * 5.5 + arm * Math.PI - t * 0.16 + seedU[i] * 0.45;
+        tx[i] = Math.cos(ang) * r;
+        ty[i] = Math.sin(u * Math.PI * 3 - t * 0.7) * 55 + (seedV[i] - 0.5) * 95;
+        tz[i] = Math.sin(ang) * r * 0.75 + 120;
+        const twinkle = 0.45 + 0.55 * Math.sin(t * 2.2 + seedPhase[i]);
+        tColor[i] = i % 9 === 0 ? 3 : (i % 5 === 0 ? 1 : 0);
+        tSize[i] = (1.8 + seedU[i] * 3.8) * (0.75 + twinkle * 0.45);
+        tAlpha[i] = (1 - u * 0.55) * twinkle * 0.72;
+      } else {
+        // Floating High-Depth Foreground & Midground Breathing Starlight
+        const idx = i - 1500;
+        const spreadX = (seedU[i] - 0.5) * w * 1.5;
+        const spreadY = (seedV[i] - 0.5) * h * 1.3 + Math.sin(t * 0.6 + idx) * 18;
+        const spreadZ = -260 + (idx / 700) * 900;
+        tx[i] = spreadX;
+        ty[i] = spreadY;
+        tz[i] = spreadZ;
+        tColor[i] = idx % 6 === 0 ? 0 : 3;
+        tSize[i] = 2.0 + (1 - idx / 700) * 3.5;
+        tAlpha[i] = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(t * 1.5 + seedPhase[i]));
+      }
+    }
+  }
+
+  const TARGET_GENERATORS = [
+    computeTargetsPage1,
+    computeTargetsPage2,
+    computeTargetsPage3,
+    computeTargetsPage4,
+    computeTargetsPage5,
+    computeTargetsPage6,
+    computeTargetsPage7
+  ];
+
+  /* =========================================================================
+     7. SINGLE-SHOT CHOREOGRAPHED MORPH PHYSICS (01->02->03->04->05->06->07)
+     ========================================================================= */
+  function triggerMorphImpulse(fromIdx, toIdx) {
+    const key = `${fromIdx + 1}-${toIdx + 1}`;
+    state.morphMode = key;
+    state.morphT = 0;
+    state.sceneAge = 0;
+    sfx.playMorphWhoosh(key);
+
+    if (key === '1-2') {
+      // 01 -> 02: Mechanical metal switch shatters & liquefies into swirling fluid streams!
+      state.morphDuration = 1.35;
+      for (let i = 0; i < N; i++) {
+        const ang = Math.atan2(py[i], px[i]) + 1.3;
+        const spd = 240 + seedU[i] * 380;
+        vx[i] = Math.cos(ang) * spd;
+        vy[i] = Math.sin(ang) * spd + (seedV[i] - 0.5) * 260;
+        vz[i] = (seedU[i] - 0.5) * 520;
+      }
+    } else if (key === '2-3') {
+      // 02 -> 03: Bloch sphere detonates outward into sky-filling stardust, splashing into wave lattice!
+      state.morphDuration = 1.4;
+      state.cam.flash = 0.22;
+      for (let i = 0; i < N; i++) {
+        const spd = 420 + seedU[i] * 560;
+        vx[i] = fibNx[i] * spd;
+        vy[i] = fibNy[i] * spd - 160;
+        vz[i] = fibNz[i] * spd;
+      }
+    } else if (key === '3-4') {
+      // 03 -> 04: Wave crests split & surge violently left and right, stretching the laser string!
+      state.morphDuration = 1.3;
+      for (let i = 0; i < N; i++) {
+        const dir = i < 900 ? -1 : (i < 1800 ? 1 : 0);
+        vx[i] = dir * (480 + seedU[i] * 350);
+        vy[i] = -220 + (seedV[i] - 0.5) * 280;
+        vz[i] = (seedU[i] - 0.5) * 300;
+      }
+    } else if (key === '4-5') {
+      // 04 -> 05: Twin spheres slam into center at high velocity & fuse into hyper-vortex nebula!
+      state.morphDuration = 1.45;
+      state.p5.collapsed = false;
+      state.p5.collapseAnim = 0;
+      state.p5.autoCycleTimer = 0;
+      syncPage5UI();
+      for (let i = 0; i < N; i++) {
+        // High-speed inward collision vector toward (0, -18, 0)
+        vx[i] = -px[i] * 3.8;
+        vy[i] = (-18 - py[i]) * 3.8;
+        vz[i] = -pz[i] * 3.8;
+      }
+    } else if (key === '5-6') {
+      // 05 -> 06: Eigenstate oscillates & expands while red thermal storm surges from outer perimeter!
+      state.morphDuration = 1.35;
+      state.p6.manualHoldTimer = 0;
+      for (let i = 0; i < N; i++) {
+        if (i >= 1500) {
+          // Fling thermal particles out to perimeter so they storm inward!
+          const ang = seedPhase[i];
+          px[i] = Math.cos(ang) * state.width * 0.72;
+          py[i] = Math.sin(ang) * state.height * 0.72;
+          pz[i] = (seedU[i] - 0.5) * 400;
+          vx[i] = -px[i] * 1.4;
+          vy[i] = -py[i] * 1.4;
+        } else {
+          vx[i] = (seedU[i] - 0.5) * 420;
+          vy[i] = (seedV[i] - 0.5) * 420;
+          vz[i] = (Math.random() - 0.5) * 420;
+        }
+      }
+    } else if (key === '6-7') {
+      // 06 -> 07: Black-hole singularity implosion -> Serene Big-Bang cosmic starfield & camera pullback!
+      state.morphDuration = 1.75;
+      for (let i = 0; i < N; i++) {
+        vx[i] = -px[i] * 4.2;
+        vy[i] = -py[i] * 4.2;
+        vz[i] = -pz[i] * 4.2;
+      }
+    } else {
+      state.morphDuration = 1.15;
+      for (let i = 0; i < N; i++) {
+        vx[i] = (seedU[i] - 0.5) * 340;
+        vy[i] = (seedV[i] - 0.5) * 340;
+        vz[i] = (Math.random() - 0.5) * 340;
+      }
+    }
+  }
+
+  function stepUnifiedParticles(dt, t) {
+    if (state.morphT < 1) {
+      state.morphT = clamp(state.morphT + dt / state.morphDuration, 0, 1);
+
+      // Special Mid-Morph Choreography Events!
+      // 04 -> 05: At morphT ~ 0.34 when twin spheres collide at center, trigger collision flash & vortex burst!
+      if (state.morphMode === '4-5' && state.morphT >= 0.32 && state.morphT - dt / state.morphDuration < 0.32) {
+        state.cam.flash = 0.52;
+        state.cam.shake = 22;
+        for (let i = 0; i < N; i++) {
+          const swirl = seedPhase[i] + 1.57;
+          vx[i] = Math.cos(swirl) * 620 + fibNx[i] * 380;
+          vy[i] = Math.sin(swirl) * 480 + fibNy[i] * 380;
+          vz[i] = fibNz[i] * 620;
+        }
+      }
+
+      // 06 -> 07: Singularity suction during [0..0.38], then silent Big-Bang starfield bloom at 0.38!
+      if (state.morphMode === '6-7') {
+        if (state.morphT < 0.38) {
+          for (let i = 0; i < N; i++) {
+            tx[i] = 0;
+            ty[i] = -10;
+            tz[i] = 0;
+            tColor[i] = i % 3 === 0 ? 3 : 0;
+            tSize[i] = 2.5;
+            tAlpha[i] = 0.85;
+          }
+        } else if (state.morphT - dt / state.morphDuration < 0.38) {
+          state.cam.flash = 0.48;
+          for (let i = 0; i < N; i++) {
+            vx[i] = fibNx[i] * (480 + seedU[i] * 750);
+            vy[i] = fibNy[i] * (380 + seedV[i] * 650);
+            vz[i] = fibNz[i] * (480 + seedU[i] * 750);
+          }
+        }
+      }
+    }
+
+    // Spring-damper attraction to dynamic scene target (stiffer once settled, fluid & organic mid-morph)
+    const morphEase = easeInOutCubic(state.morphT);
+    const stiffness = lerp(16, 48, morphEase);
+    const damping = Math.pow(lerp(0.018, 0.0008, morphEase), dt);
+
+    for (let i = 0; i < N; i++) {
+      const ax = (tx[i] - px[i]) * stiffness;
+      const ay = (ty[i] - py[i]) * stiffness;
+      const az = (tz[i] - pz[i]) * stiffness;
+
+      vx[i] = (vx[i] + ax * dt) * damping;
+      vy[i] = (vy[i] + ay * dt) * damping;
+      vz[i] = (vz[i] + az * dt) * damping;
+
+      px[i] += vx[i] * dt;
+      py[i] += vy[i] * dt;
+      pz[i] += vz[i] * dt;
+
+      pSize[i] = lerp(pSize[i], tSize[i], 0.16);
+      pAlpha[i] = lerp(pAlpha[i], tAlpha[i], 0.16);
+      if (state.morphT > 0.35 || state.morphMode === '6-7') {
+        pColor[i] = tColor[i];
+      }
+    }
+  }
+
+  /* =========================================================================
+     8. SUPPLEMENTARY HERO VECTOR ACCENTS & CINEMA OVERLAYS
+     ========================================================================= */
+  function renderSceneHeroAccents(w, h, t) {
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const settle = clamp((state.morphT - 0.35) / 0.65, 0, 1);
+    if (settle <= 0.01) return;
+
+    ctx.save();
+    ctx.globalAlpha = settle;
+
+    // Page 01: Crisp Mechanical Engraving & Clock Wave Ring
+    if (state.page === 0) {
+      const p1 = state.p1;
+      const isOn = p1.bit === 1;
+      const baseR = Math.min(w, h) * 0.2;
+      const centerP = projectCam(0, -18, -28, cx, cy);
+      if (centerP) {
+        const chassisW = baseR * 1.85 * centerP.scale;
+        const chassisH = baseR * 1.05 * centerP.scale;
+        const travel = (chassisW * 0.84 - chassisH * 0.74) * 0.5;
+        const knobX = centerP.sx + lerp(-travel, travel, clamp(p1.animPos, 0, 1));
+        const knobY = centerP.sy;
+        const knobR = chassisH * 0.34;
+
+        // Subtle metallic glass housing rim
+        ctx.beginPath();
+        ctx.roundRect(centerP.sx - chassisW / 2, centerP.sy - chassisH / 2, chassisW, chassisH, chassisH / 2);
+        ctx.fillStyle = isOn ? 'rgba(14, 28, 44, 0.55)' : 'rgba(8, 11, 17, 0.65)';
+        ctx.fill();
+        ctx.strokeStyle = isOn ? 'rgba(220, 252, 255, 0.65)' : 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 0 / 1 Binary Labels
+        ctx.font = `700 ${Math.round(baseR * 0.32 * centerP.scale)}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.fillText('0', centerP.sx - chassisW * 0.23, centerP.sy + 1);
+        ctx.fillText('1', centerP.sx + chassisW * 0.23, centerP.sy + 1);
+
+        // Glowing Actuator Core Cap
+        ctx.save();
+        ctx.shadowColor = isOn ? '#00F0FF' : '#000000';
+        ctx.shadowBlur = isOn ? 28 : 12;
+        ctx.beginPath();
+        ctx.arc(knobX, knobY, knobR, 0, Math.PI * 2);
+        ctx.fillStyle = isOn ? 'rgba(240, 254, 255, 0.92)' : 'rgba(26, 32, 44, 0.92)';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = isOn ? '#05070B' : 'rgba(248, 250, 252, 0.65)';
+        ctx.fillText(isOn ? '1' : '0', knobX, knobY + 1);
+
+        // Live Clock Telemetry Header
+        ctx.font = '500 11.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = isOn ? 'rgba(0, 240, 255, 0.85)' : 'rgba(248, 250, 252, 0.45)';
+        ctx.fillText(
+          isOn ? 'CLK PULSE → BIT = 1 [ 5.00V · DETERMINISTIC ]' : 'CLK PULSE → BIT = 0 [ 0.00V · DETERMINISTIC ]',
+          centerP.sx,
+          centerP.sy - baseR * 1.48 * centerP.scale
+        );
+      }
+    }
+
+    // Page 02: |0⟩, |1⟩, and |ψ⟩ Floating Holographic Tags on Bloch Sphere
+    if (state.page === 1) {
+      const rad = Math.min(w, h) * 0.27;
+      const nP = projectCam(0, -rad * 1.14 - 16, 0, cx, cy);
+      const sP = projectCam(0, rad * 1.14 - 16, 0, cx, cy);
+      const th = state.p2.smoothRatio * Math.PI;
+      const ph = state.p2.phaseWave;
+      const tipP = projectCam(
+        Math.sin(th) * Math.cos(ph) * rad,
+        -Math.cos(th) * rad - 16,
+        Math.sin(th) * Math.sin(ph) * rad,
+        cx,
+        cy
+      );
+      const origP = projectCam(0, -16, 0, cx, cy);
+
+      if (origP && tipP) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.shadowColor = '#00F0FF';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.moveTo(origP.sx, origP.sy);
+        ctx.lineTo(tipP.sx, tipP.sy);
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.85)';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = '600 13.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#00F0FF';
+        ctx.fillText('|ψ⟩', tipP.sx + 14, tipP.sy - 8);
+      }
+      ctx.font = '600 13px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      if (nP) {
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.88)';
+        ctx.fillText('|0⟩', nP.sx, nP.sy - 10);
+      }
+      if (sP) {
+        ctx.fillStyle = 'rgba(255, 184, 0, 0.88)';
+        ctx.fillText('|1⟩', sP.sx, sP.sy + 18);
+      }
+    }
+
+    // Page 04: Laser Tether Core Beam & Traveling Photon Packets
+    if (state.page === 3) {
+      const p4 = state.p4;
+      const span = Math.min(w * 0.27, 320);
+      const bobY = Math.sin(t * 1.8) * 14;
+      const lP = projectCam(-span, -18 + bobY, 0, cx, cy);
+      const rP = projectCam(span, -18 - bobY, 0, cx, cy);
+      if (lP && rP) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const grad = ctx.createLinearGradient(lP.sx, lP.sy, rP.sx, rP.sy);
+        grad.addColorStop(0, `rgba(0, 240, 255, ${0.45 + p4.pulseEnergy * 0.45})`);
+        grad.addColorStop(0.5, `rgba(255, 255, 255, ${0.5 + p4.pulseEnergy * 0.5})`);
+        grad.addColorStop(1, `rgba(255, 184, 0, ${0.45 + p4.pulseEnergy * 0.45})`);
+        ctx.beginPath();
+        ctx.moveTo(lP.sx, lP.sy);
+        const midX = (lP.sx + rP.sx) * 0.5;
+        const midY = (lP.sy + rP.sy) * 0.5 + Math.sin(t * 16) * (6 + p4.pulseEnergy * 22);
+        ctx.quadraticCurveTo(midX, midY, rP.sx, rP.sy);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.6 + p4.pulseEnergy * 2.0;
+        ctx.stroke();
+
+        for (let i = p4.pulses.length - 1; i >= 0; i--) {
+          const pk = p4.pulses[i];
+          pk.u += pk.dir * state.dt * 2.4;
+          if (pk.u < 0 || pk.u > 1) {
+            p4.pulses.splice(i, 1);
+            continue;
+          }
+          const pxNow = lerp(lP.sx, rP.sx, pk.u);
+          const pyNow = lerp(lP.sy, rP.sy, pk.u) + Math.sin(pk.u * Math.PI) * Math.sin(t * 16) * 14;
+          drawGlow(pk.dir > 0 ? 0 : 1, pxNow, pyNow, 18, 0.9 * settle);
+          drawGlow(3, pxNow, pyNow, 7, 0.95 * settle);
+        }
+        ctx.restore();
+      }
+    }
+
+    // Page 05: Expanding Shockwave Ring & Eigenstate Lock Reticle
+    if (state.page === 4) {
+      const p5 = state.p5;
+      if (p5.shockwave > 0 && p5.shockwave < 1.35) {
+        const swR = easeOutCubic(Math.min(1, p5.shockwave)) * Math.max(w, h) * 0.62;
+        const swA = Math.max(0, 1 - p5.shockwave / 1.35);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 18, swR, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(0, 240, 255, ${swA * 0.7})`;
+        ctx.lineWidth = 2 + (1 - swA) * 14;
+        ctx.shadowColor = '#00F0FF';
+        ctx.shadowBlur = 26;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (p5.collapsed && p5.collapseAnim > 0.5) {
+        const lockA = clamp((p5.collapseAnim - 0.5) * 2, 0, 1) * settle;
+        const bw = Math.min(w * 0.4, 330), bh = Math.min(h * 0.25, 195);
+        const bx = cx - bw / 2, by = cy - 18 - bh / 2, cLen = 16;
+        ctx.strokeStyle = p5.result === 1 ? `rgba(255, 184, 0, ${lockA * 0.4})` : `rgba(0, 240, 255, ${lockA * 0.4})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(bx, by + cLen); ctx.lineTo(bx, by); ctx.lineTo(bx + cLen, by);
+        ctx.moveTo(bx + bw - cLen, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + cLen);
+        ctx.moveTo(bx, by + bh - cLen); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + cLen, by + bh);
+        ctx.moveTo(bx + bw - cLen, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by + bh - cLen);
+        ctx.stroke();
+      }
+    }
+
+    // Page 06: High-Temp Chromatic Glitch Scanlines
+    if (state.page === 5 && state.p6.smoothTemp > 0.35) {
+      const heat = state.p6.smoothTemp;
+      const count = Math.floor((heat - 0.35) * 18);
+      for (let g = 0; g < count; g++) {
+        if (Math.random() > 0.5) continue;
+        const gw = (70 + Math.random() * 260) * heat;
+        const gx = cx + (Math.random() - 0.5) * 340 - gw / 2;
+        const gy = cy + (Math.random() - 0.5) * 300;
+        ctx.fillStyle = Math.random() < 0.55
+          ? `rgba(255, 59, 92, ${0.15 * heat})`
+          : `rgba(148, 163, 184, ${0.15 * heat})`;
+        ctx.fillRect(gx, gy, gw, 1.5 + Math.random() * 2);
+      }
+    }
+
+    // Page 07: Interactive + Automatic Shooting Stardust Wake
+    if (state.page === 6) {
+      // Periodic gentle aurora comet stream even without moving mouse!
+      state.p7.autoCometTimer += state.dt;
+      if (state.p7.autoCometTimer > 0.05) {
+        state.p7.autoCometTimer = 0;
+        const cometX = cx + Math.cos(t * 0.65) * w * 0.34;
+        const cometY = cy + Math.sin(t * 1.1) * h * 0.22;
+        spawnStardust(cometX, cometY, -Math.sin(t * 0.65) * 40, Math.cos(t * 1.1) * 30);
+      }
+
+      ctx.globalCompositeOperation = 'lighter';
+      const tr = state.p7.trail;
+      for (let i = tr.length - 1; i >= 0; i--) {
+        const pt = tr[i];
+        pt.life -= pt.decay * state.dt;
+        if (pt.life <= 0) {
+          tr.splice(i, 1);
+          continue;
+        }
+        pt.x += pt.vx * state.dt;
+        pt.y += pt.vy * state.dt;
+        pt.vx *= 0.96;
+        pt.vy *= 0.96;
+        drawGlow(pt.gold ? 1 : 0, pt.x, pt.y, pt.size * (0.4 + pt.life * 0.8), pt.life * 0.62 * settle);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     9. MASTER RENDER PIPELINE (CAMERA DRIFT, DOF, ADDITIVE BLOOM)
+     ========================================================================= */
+  function updateVirtualCamera(dt, t) {
+    const cam = state.cam;
+    // Continuous cinematic breathing zoom & dolly per chapter!
+    const sceneTargetZ = [
+      -15 + Math.sin(t * 0.55) * 24,  // P1: Slow push/pull on switch
+      -35 + Math.sin(t * 0.6) * 28,   // P2: Intimate orbit around Bloch sphere
+      75 + Math.sin(t * 0.45) * 35,   // P3: Wide anamorphic sweep over wave ocean
+      10 + Math.sin(t * 0.5) * 25,    // P4: Balanced twin-orb framing
+      -45 + Math.sin(t * 0.8) * 30,   // P5: Dramatic push-in on quantum vortex
+      -20 + Math.sin(t * 0.6) * 22,   // P6: Tense framing as thermal storm closes in
+      60 + Math.min(180, state.sceneAge * 14) // P7: Continuous slow cosmic dolly pull-back!
+    ][state.page];
+
+    cam.targetZ = sceneTargetZ;
+    cam.zOffset = lerp(cam.zOffset, cam.targetZ, 0.04);
+
+    // Autonomous organic camera drift + smooth mouse parallax
+    const autoYaw = Math.sin(t * 0.37) * 0.11;
+    const autoPitch = Math.cos(t * 0.29) * 0.07 + (state.page === 2 ? 0.34 : 0);
+    const autoRoll = Math.sin(t * 0.23) * 0.025;
+
+    cam.yaw = lerp(cam.yaw, autoYaw + state.mouse.nx * 0.26, 0.06);
+    cam.pitch = lerp(cam.pitch, autoPitch + state.mouse.ny * 0.18, 0.06);
+    cam.roll = lerp(cam.roll, autoRoll - state.mouse.nx * 0.03, 0.05);
+
+    cam.shake = Math.max(0, cam.shake - dt * 42);
+    cam.flash = Math.max(0, cam.flash - dt * 1.8);
+  }
+
+  function renderMasterFrame(w, h, t) {
+    // 1. Deep-Space Background & Dynamic Ambient Nebula
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#05070B';
+    ctx.fillRect(0, 0, w, h);
+
+    const shakeX = state.cam.shake > 0 ? (Math.random() - 0.5) * state.cam.shake : 0;
+    const shakeY = state.cam.shake > 0 ? (Math.random() - 0.5) * state.cam.shake : 0;
+    const cx = w * 0.5 + shakeX;
+    const cy = h * 0.5 + shakeY;
+
+    const nebGrad = ctx.createRadialGradient(cx, cy * 0.92, 10, cx, cy * 0.92, Math.max(w, h) * 0.58);
+    if (state.page === 5 && state.p6.smoothTemp > 0.4) {
+      nebGrad.addColorStop(0, `rgba(255, 59, 92, ${0.04 + state.p6.smoothTemp * 0.06})`);
+    } else {
+      nebGrad.addColorStop(0, 'rgba(0, 240, 255, 0.065)');
+    }
+    nebGrad.addColorStop(0.5, 'rgba(12, 22, 42, 0.03)');
+    nebGrad.addColorStop(1, 'rgba(5, 7, 11, 0)');
+    ctx.fillStyle = nebGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Parallax 3D Deep-Space Background Starfield
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < BG_STARS; i++) {
+      const s = bgStars[i];
+      s.z -= state.dt * 28; // Continuous gentle forward camera flight through space!
+      if (s.z < -380) s.z = 1100;
+      const pr = projectCam(s.x, s.y, s.z, cx, cy);
+      if (!pr) continue;
+      const tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 1.4 + s.phase));
+      drawGlow(i % 6 === 0 ? 0 : 3, pr.sx, pr.sy, s.size * pr.scale * 1.6, tw * 0.32);
+    }
+
+    // 3. Render Unified 2,200 3D Morphing Particles with Depth-of-Field Bokeh!
+    const focalZ = 520 + state.cam.zOffset;
+    for (let i = 0; i < N; i++) {
+      if (pAlpha[i] <= 0.01) continue;
+      const pr = projectCam(px[i], py[i], pz[i], cx, cy);
+      if (!pr) continue;
+      if (pr.sx < -60 || pr.sx > w + 60 || pr.sy < -60 || pr.sy > h + 60) continue;
+
+      // Depth-of-Field (DOF): particles far from focal plane bloom larger & softer!
+      const defocus = Math.min(1.6, Math.abs(pr.zCam - focalZ) / 460);
+      const dofScale = 1 + defocus * 0.75;
+      const dofAlpha = pAlpha[i] * (1 / (1 + defocus * 0.85));
+
+      drawGlow(pColor[i], pr.sx, pr.sy, pSize[i] * pr.scale * dofScale, dofAlpha);
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 4. Hero Vector Accents & Interactive Overlays
+    renderSceneHeroAccents(w, h, t);
+
+    // 5. Cinematic Collision / Collapse Flash Overlay
+    if (state.cam.flash > 0.005) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(180, 250, 255, ${state.cam.flash})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  /* =========================================================================
+     10. NAVIGATION, KINETIC TYPOGRAPHY, AUTO-FILM TOUR & USER INTERACTION
+     ========================================================================= */
+  const elChapterLabel = document.getElementById('chapter-label');
+  const elChapterDot = document.getElementById('chapter-dot');
+  const elNarrativeBox = document.getElementById('narrative-box');
+  const elSceneKicker = document.getElementById('scene-kicker');
+  const elSceneTitle = document.getElementById('scene-title');
+  const elSceneQuote = document.getElementById('scene-quote');
+  const elProgressNav = document.getElementById('progress-nav');
+  const elNextBtn = document.getElementById('next-btn');
+  const elCornerWatermark = document.getElementById('corner-watermark');
+  const elEpilogueBox = document.getElementById('epilogue-box');
+  const elFinalCount = document.getElementById('final-collapse-count');
+
+  const hudIds = ['hud-p2', 'hud-p3', 'hud-p4', 'hud-p5', 'hud-p6'];
+
+  CHAPTERS.forEach((ch, idx) => {
+    const item = document.createElement('div');
+    item.className = 'prog-item' + (idx === 0 ? ' active' : '');
+    item.title = ch.tag;
+    item.innerHTML = '<span class="prog-bar"></span>';
+    item.addEventListener('click', () => goToPage(idx));
+    elProgressNav.appendChild(item);
+  });
+
+  function syncHUD(idx) {
+    hudIds.forEach((id) => document.getElementById(id).classList.add('hidden'));
+    if (idx === 1) document.getElementById('hud-p2').classList.remove('hidden');
+    if (idx === 2) document.getElementById('hud-p3').classList.remove('hidden');
+    if (idx === 3) document.getElementById('hud-p4').classList.remove('hidden');
+    if (idx === 4) document.getElementById('hud-p5').classList.remove('hidden');
+    if (idx === 5) document.getElementById('hud-p6').classList.remove('hidden');
+
+    if (idx === 6) {
+      elNarrativeBox.classList.add('out');
+      elFinalCount.textContent = String(state.totalCollapses);
+      elEpilogueBox.classList.add('active');
+      elNextBtn.classList.add('hidden');
+      elCornerWatermark.classList.add('hidden');
+    } else {
+      elEpilogueBox.classList.remove('active');
+      elNextBtn.classList.remove('hidden');
+      elCornerWatermark.classList.remove('hidden');
+      elNextBtn.textContent = CHAPTERS[idx].nextText;
+    }
+
+    elChapterDot.style.background = idx === 5 ? '#FF3B5C' : '#00F0FF';
+    elChapterDot.style.boxShadow = idx === 5 ? '0 0 12px #FF3B5C' : '0 0 12px #00F0FF';
+  }
+
+  let textSwapTimer = null;
+  function goToPage(targetIdx) {
+    const idx = clamp(targetIdx, 0, CHAPTERS.length - 1);
+    if (idx === state.page) return;
+
+    sfx.init();
+    const prev = state.page;
+    state.prevPage = prev;
+    state.page = idx;
+    state.autoTourTimer = 0;
+
+    // Trigger Single-Shot 3D Particle Morph Choreography!
+    triggerMorphImpulse(prev, idx);
+
+    Array.from(elProgressNav.children).forEach((el, i) => {
+      el.classList.toggle('active', i === idx);
+    });
+    elChapterLabel.textContent = CHAPTERS[idx].tag;
+
+    // Kinetic Typography Exit -> Tracking-in Entrance
+    elNarrativeBox.classList.add('out');
+    syncHUD(idx);
+
+    if (textSwapTimer) clearTimeout(textSwapTimer);
+    if (idx < 6) {
+      textSwapTimer = setTimeout(() => {
+        elSceneKicker.textContent = CHAPTERS[idx].kicker;
+        elSceneTitle.textContent = CHAPTERS[idx].title;
+        elSceneQuote.textContent = CHAPTERS[idx].quote;
+        elNarrativeBox.classList.remove('out');
+      }, 240);
+    }
+  }
+
+  elNextBtn.addEventListener('click', () => {
+    if (state.page < CHAPTERS.length - 1) goToPage(state.page + 1);
+  });
+
+  document.getElementById('restart-btn').addEventListener('click', () => {
+    goToPage(0);
+  });
+
+  // Auto-Film Continuous Tour Mode (One click to record full hands-free X showcase!)
+  const elAutoBtn = document.getElementById('auto-tour-btn');
+  const elAutoIcon = document.getElementById('auto-tour-icon');
+  const elMotionStatus = document.getElementById('motion-status');
+
+  const bgmAudio = document.getElementById('bgm-audio');
+  const bgmBtn = document.getElementById('bgm-btn');
+  const bgmFile = document.getElementById('bgm-file');
+  const bgmText = document.getElementById('bgm-text');
+  let bgmLoaded = true;
+  try {
+    if (bgmAudio) bgmAudio.volume = BGM_BASE_VOLUME;
+  } catch (_) {}
+
+  if (bgmAudio) {
+    bgmAudio.addEventListener('error', () => {
+      if (bgmAudio.getAttribute('src') === './bgm.mp3') {
+        bgmLoaded = false;
+        if (bgmBtn) bgmBtn.classList.remove('active');
+        if (bgmText) bgmText.textContent = 'BGM';
+      }
+    });
+  }
+
+  if (bgmBtn && bgmFile) {
+    bgmBtn.addEventListener('click', () => bgmFile.click());
+    bgmFile.addEventListener('change', () => {
+      try {
+        const f = bgmFile.files && bgmFile.files[0];
+        if (!f || !bgmAudio) return;
+        if (bgmAudio.dataset.url) URL.revokeObjectURL(bgmAudio.dataset.url);
+        const url = URL.createObjectURL(f);
+        bgmAudio.dataset.url = url;
+        bgmAudio.src = url;
+        bgmAudio.load();
+        try { bgmAudio.volume = BGM_BASE_VOLUME; } catch (_) {}
+        bgmLoaded = true;
+        bgmBtn.classList.add('active');
+        if (bgmText) bgmText.textContent = 'BGM READY';
+        if (state.autoTour) restartBGM();
+      } catch (_) {}
+    });
+  }
+
+  function restartBGM() {
+    if (!bgmLoaded || !bgmAudio) return;
+    try {
+      bgmAudio.currentTime = BGM_START_OFFSET;
+    } catch (_) {}
+    try {
+      bgmAudio.volume = BGM_BASE_VOLUME;
+    } catch (_) {}
+    try {
+      const p = bgmAudio.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (_) {}
+  }
+
+  elAutoBtn.addEventListener('click', () => {
+    sfx.init();
+    state.autoTour = !state.autoTour;
+    state.autoTourTimer = 0;
+    if (state.autoTour) {
+      if (state.page !== 0) goToPage(0);
+      restartBGM();
+    } else if (bgmLoaded && bgmAudio) {
+      try {
+        bgmAudio.pause();
+      } catch (_) {}
+    }
+    elAutoBtn.classList.toggle('active', state.autoTour);
+    elAutoIcon.textContent = state.autoTour ? '⏸' : '▶';
+    elMotionStatus.textContent = state.autoTour ? 'AUTO CINEMA' : 'LIVE MOTION';
+  });
+
+  // Sound & Fullscreen
+  const elSoundBtn = document.getElementById('sound-btn');
+  const elSoundText = document.getElementById('sound-text');
+  elSoundBtn.addEventListener('click', () => {
+    sfx.enabled = !sfx.enabled;
+    if (sfx.enabled) sfx.init();
+    elSoundBtn.classList.toggle('active', sfx.enabled);
+    elSoundText.textContent = sfx.enabled ? 'SFX ON' : 'MUTED';
+  });
+
+  document.getElementById('fullscreen-btn').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight' || e.code === 'Space') {
+      e.preventDefault();
+      if (state.page < CHAPTERS.length - 1) goToPage(state.page + 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (state.page > 0) goToPage(state.page - 1);
+    }
+  });
+
+  // Interactive Controls (Perturb / Accelerate the Live Motion!)
+  elSuperSlider.addEventListener('input', () => {
+    sfx.init();
+    state.p2.ratio = Number(elSuperSlider.value) / 1000;
+    state.p2.manualHoldTimer = 4.5; // Holds manual override for 4.5s, then resumes smooth orbital sweep!
+    updateSuperFormulaDOM(state.p2.ratio);
+  });
+
+  elObserveBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.init();
+    if (!state.p5.collapsed) triggerCollapse(true);
+    else resetPage5Cloud();
+  });
+
+  elTempSlider.addEventListener('input', () => {
+    sfx.init();
+    state.p6.tempNorm = Number(elTempSlider.value) / 1000;
+    state.p6.manualHoldTimer = 6.0; // Holds manual temp for 6s before resuming thermal storm breathing
+    updateTempDOM(state.p6.tempNorm);
+  });
+
+  // Pointer & Touch Perturbations
+  function onPointerMove(clientX, clientY) {
+    state.mouse.vx = clientX - state.mouse.x;
+    state.mouse.vy = clientY - state.mouse.y;
+    state.mouse.x = clientX;
+    state.mouse.y = clientY;
+    state.mouse.nx = (clientX / state.width) * 2 - 1;
+    state.mouse.ny = (clientY / state.height) * 2 - 1;
+
+    // Subtle localized velocity perturbation on nearby particles for tactile magic!
+    const speed = Math.hypot(state.mouse.vx, state.mouse.vy);
+
+    if (state.page === 2 && speed > 4 && state.time - state.p3.lastRippleTime > 0.06) {
+      const worldX = state.mouse.nx * Math.max(state.width * 0.55, 520);
+      const worldZ = state.mouse.ny * 360;
+      spawnWaveRipple(worldX, worldZ, clamp(speed / 24, 0.5, 1.3));
+      state.p3.lastRippleTime = state.time;
+    }
+
+    if (state.page === 3) {
+      if (state.p4.dragging) {
+        state.p4.targetRotY += state.mouse.vx * 0.018;
+        state.p4.targetRotX = clamp(state.p4.targetRotX + state.mouse.vy * 0.018, -1.45, 1.45);
+        state.p4.scaleA = clamp(1 - state.mouse.ny * 0.22, 0.78, 1.24);
+        state.p4.pulseEnergy = Math.min(1, state.p4.pulseEnergy + 0.26);
+        if (speed > 3) {
+          state.p4.pulses.push({ u: 0.03, dir: 1 });
+          sfx.playEntanglePulse(0.04);
+        }
+        const deg = Math.round((state.p4.targetRotY * 180 / Math.PI) % 360);
+        elEntangleReadout.textContent = `SPIN A: ∠${deg}°  ⇄  SPIN B: ∠${-deg}°  [ 0.000ms MIRROR LOCK ]`;
+      }
+    }
+
+    if (state.page === 6 && speed > 2) {
+      spawnStardust(clientX, clientY, state.mouse.vx, state.mouse.vy);
+    }
+  }
+
+  function onPointerDown(clientX, clientY) {
+    sfx.init();
+    state.mouse.down = true;
+    state.mouse.x = clientX;
+    state.mouse.y = clientY;
+
+    if (state.page === 0) {
+      state.p1.bit = state.p1.bit === 0 ? 1 : 0;
+      state.p1.flash = 1;
+      state.p1.pulseWaveR = 1;
+      state.p1.manualHoldTimer = 4.0;
+      sfx.playToggle(state.p1.bit === 1, false);
+    } else if (state.page === 2) {
+      const worldX = ((clientX / state.width) * 2 - 1) * Math.max(state.width * 0.55, 520);
+      const worldZ = ((clientY / state.height) * 2 - 1) * 360;
+      spawnWaveRipple(worldX, worldZ, 1.6);
+      sfx.playRipple(0.065);
+    } else if (state.page === 3) {
+      if (clientX < state.width * 0.55) {
+        state.p4.dragging = true;
+        state.p4.pulseEnergy = 0.95;
+        state.p4.pulses.push({ u: 0.02, dir: 1 });
+        sfx.playEntanglePulse(0.045);
+        canvas.style.cursor = 'grabbing';
+      }
+    } else if (state.page === 4) {
+      if (!state.p5.collapsed) triggerCollapse(true);
+    }
+  }
+
+  function onPointerUp() {
+    state.mouse.down = false;
+    if (state.p4.dragging) {
+      state.p4.dragging = false;
+      canvas.style.cursor = 'default';
+      elEntangleReadout.textContent = 'Auto quantum resonance active · Drag left orb to take over spin';
+    }
+  }
+
+  canvas.addEventListener('mousemove', (e) => onPointerMove(e.clientX, e.clientY));
+  canvas.addEventListener('mousedown', (e) => onPointerDown(e.clientX, e.clientY));
+  window.addEventListener('mouseup', onPointerUp);
+
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 0) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 0) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  window.addEventListener('touchend', onPointerUp);
+
+  /* =========================================================================
+     11. MAIN 60FPS CINEMA ENGINE LOOP
+     ========================================================================= */
+  let lastNow = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const raf = window.requestAnimationFrame || ((cb) => setTimeout(() => cb(Date.now()), 16));
+
+  function tick(now) {
+    try {
+      const rawDt = (now - lastNow) * 0.001;
+      lastNow = now;
+      const dt = clamp(rawDt, 0.001, 0.05);
+      state.dt = dt;
+      state.time += dt;
+      state.sceneAge += dt;
+
+      // Optional Auto-Film Tour Director (95s dynamic chapter pacing)
+      if (state.autoTour) {
+        const PAGE_DURATIONS = [9.0, 12.0, 14.0, 12.0, 18.0, 16.0, 14.0];
+        const currentLimit = PAGE_DURATIONS[state.page] || 12.0;
+        state.autoTourTimer += dt;
+        if (bgmLoaded && bgmAudio && state.page === 6 && state.autoTourTimer > 6.0) {
+          try {
+            const k = clamp((state.autoTourTimer - 6.0) / (currentLimit - 6.0), 0, 1);
+            bgmAudio.volume = BGM_BASE_VOLUME * (1 - k);
+          } catch (_) {}
+        }
+        if (state.autoTourTimer > currentLimit) {
+          state.autoTourTimer = 0;
+          const nextPage = (state.page + 1) % CHAPTERS.length;
+          if (nextPage === 0) restartBGM();
+          goToPage(nextPage);
+        }
+      }
+
+      // 1. Compute Dynamic Target Field for Active Scene
+      TARGET_GENERATORS[state.page](state.width, state.height, state.time);
+
+      // 2. Integrate Single-Shot 2,200-Particle Morph Physics
+      stepUnifiedParticles(dt, state.time);
+
+      // 3. Update Virtual 3D Cinema Camera Rig
+      updateVirtualCamera(dt, state.time);
+
+      // 4. Render Full Frame with DOF & Additive Glow
+      if (ctx) renderMasterFrame(state.width, state.height, state.time);
+    } catch (_) {}
+
+    try {
+      raf(tick);
+    } catch (_) {
+      setTimeout(() => tick(Date.now()), 16);
+    }
+  }
+
+  try {
+    raf(tick);
+  } catch (_) {
+    setTimeout(() => tick(Date.now()), 16);
+  }
+})();
+</script>
+</body>
+</html>
