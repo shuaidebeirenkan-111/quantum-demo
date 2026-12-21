@@ -650,10 +650,76 @@
     .hud-card { padding: 10px 15px; min-width: 265px; }
     .kbd-hint, .live-badge { display: none; }
   }
+  noscript { position: fixed; top: 30%; z-index: 100; padding: 20px; }
+  #recovery {
+    position: fixed; z-index: 9999999; top: 34%; left: 50%; transform: translate(-50%,-50%);
+    width: min(90vw, 330px); padding: 18px; background: #091621; color: white;
+    text-align: center; border: 1px solid #146573; border-radius: 16px; line-height: 1.6;
+  }
+  #recovery a { display: block; padding: 10px; color: var(--cyan); }
+  #recovery small { color: #bdd1db; }
+  @supports (height: 100dvh) {
+    html, body, #quantum-canvas { height: 100dvh; }
+  }
+  .lightweight * { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  @media (max-width: 600px) {
+    .top-bar { height: 78px; padding: 9px 10px 0; flex-direction: column; gap: 7px; }
+    .chapter-tag { font-size: 10px; gap: 7px; white-space: nowrap; }
+    .top-controls { gap: 5px; }
+    .icon-btn { padding: 0 8px; font-size: 10px; letter-spacing: 0; gap: 4px; white-space: nowrap; }
+    #fullscreen-btn span:last-child { display: none; }
+    .bottom-bar { height: 58px; padding: 0 10px; gap: 8px; }
+    .progress-nav { gap: 0; padding: 2px 4px; flex: 1; max-width: 205px; }
+    .prog-item { width: auto; height: 30px; flex: 1; }
+    .prog-bar { width: 48%; }
+    .prog-item.active .prog-bar, .prog-item:hover .prog-bar { width: 80%; }
+    .right-nav-area { min-width: 0; flex-shrink: 0; }
+    .watermark-corner { position: fixed; right: 12px; top: 88px; font-size: 9px; }
+    .next-btn { padding: 10px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+    .interactive-hud { bottom: 60px; width: calc(100% - 20px); }
+    .hud-card { min-width: 0; max-width: 100%; padding: 9px 12px; }
+    .hud-readout { font-size: 11px; letter-spacing: 0; gap: 4px; flex-wrap: wrap; justify-content: center; }
+    .hint-micro { white-space: normal; text-align: center; font-size: 10px; }
+    .slider-row input { width: 50vw; }
+    .narrative-wrap { bottom: 145px; }
+    .scene-title { font-size: 18px; margin-bottom: 5px; }
+    .scene-quote { font-size: 12px; line-height: 1.5; }
+    .epilogue-center { width: 92%; }
+    .epilogue-badge { padding: 16px 10px; }
+    .epilogue-stat { font-size: 14px; }
+    .epilogue-label { font-size: 10px; }
+    .epilogue-quote { font-size: 15px; }
+  }
+  @media (max-width: 600px) and (max-height: 700px) {
+    .scene-kicker { display: none; }
+    .scene-title { font-size: 16px; }
+    .scene-quote { font-size: 11px; }
+    .narrative-wrap { bottom: 141px; }
+  }
 </style>
 </head>
 <body>
 
+<aside id="recovery" role="status" hidden>
+  动画暂时无法显示
+  <a href="?lite=1">用轻量模式重新加载</a>
+  <small>如果仍然空白，请从菜单选择用 Safari 或其他浏览器打开。</small>
+</aside>
+<script>
+  // Independent of the animation script so initialization errors also have a way out.
+  window.frameReady = function () {
+    document.getElementById('recovery').hidden = true;
+    clearTimeout(window.frameDeadline);
+  };
+  window.awaitFrame = function () {
+    clearTimeout(window.frameDeadline);
+    window.frameDeadline = setTimeout(function () {
+      if (!document.hidden) document.getElementById('recovery').hidden = false;
+    }, 5000);
+  };
+  window.awaitFrame();
+</script>
+<noscript>请启用 JavaScript 或在 Safari 中打开以观看动画。</noscript>
 <canvas id="quantum-canvas"></canvas>
 <div id="vignette"></div>
 
@@ -674,7 +740,7 @@
       <span id="bgm-text">BGM READY</span>
     </button>
     <input type="file" accept="audio/*" id="bgm-file" style="display:none" />
-    <audio id="bgm-audio" preload="auto" style="display:none" src="./bgm.mp3"></audio>
+    <audio id="bgm-audio" preload="none" style="display:none" src="./bgm.mp3"></audio>
     <button class="icon-btn active" id="sound-btn" title="切换科技合成音效">
       <span class="sound-bars"><span></span><span></span><span></span></span>
       <span id="sound-text">SFX ON</span>
@@ -1099,13 +1165,21 @@
      3. CANVAS & PRE-BAKED BOKEH / ADDITIVE GLOW SPRITES (LOCKED 60FPS)
      ========================================================================= */
   const canvas = document.getElementById('quantum-canvas');
+  const mobile = matchMedia('(pointer: coarse)').matches || innerWidth <= 600;
+  let lite = new URLSearchParams(location.search).get('lite') === '1';
+  document.documentElement.classList.toggle('lightweight', mobile || lite);
+  if (!document.fullscreenEnabled) document.getElementById('fullscreen-btn').style.display = 'none';
   let ctx = null;
   try {
     ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
   } catch (_) {
     ctx = canvas.getContext('2d');
   }
-  if (ctx && !ctx.roundRect) {
+  if (!ctx) {
+    document.getElementById('recovery').hidden = false;
+    return;
+  }
+  if (!ctx.roundRect) {
     CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
       const rad = Math.min(r, w / 2, h / 2);
       this.moveTo(x + rad, y);
@@ -1157,7 +1231,7 @@
     try {
       state.width = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 375);
       state.height = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 667);
-      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : mobile ? 1.5 : 2);
       canvas.width = Math.floor(state.width * state.dpr);
       canvas.height = Math.floor(state.height * state.dpr);
       if (ctx) ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
@@ -1260,7 +1334,7 @@
   const GLYPH_1 = sampleGlyph('|1⟩');
 
   // Background Ambient Deep-Space Stars (Always active for cinematic depth)
-  const BG_STARS = 180;
+  const BG_STARS = mobile || lite ? 75 : 180;
   const bgStars = Array.from({ length: BG_STARS }, () => ({
     x: (Math.random() - 0.5) * 2400,
     y: (Math.random() - 0.5) * 1600,
@@ -2155,9 +2229,12 @@
   /* =========================================================================
      8. SUPPLEMENTARY HERO VECTOR ACCENTS & CINEMA OVERLAYS
      ========================================================================= */
+  function sceneCenter(w, h) {
+    return w <= 600 && h > w ? Math.max(155, (h - 140) / 2) : h * 0.5;
+  }
   function renderSceneHeroAccents(w, h, t) {
     const cx = w * 0.5;
-    const cy = h * 0.5;
+    const cy = sceneCenter(w, h);
     const settle = clamp((state.morphT - 0.35) / 0.65, 0, 1);
     if (settle <= 0.01) return;
 
@@ -2424,7 +2501,7 @@
     const shakeX = state.cam.shake > 0 ? (Math.random() - 0.5) * state.cam.shake : 0;
     const shakeY = state.cam.shake > 0 ? (Math.random() - 0.5) * state.cam.shake : 0;
     const cx = w * 0.5 + shakeX;
-    const cy = h * 0.5 + shakeY;
+    const cy = sceneCenter(w, h) + shakeY;
 
     const nebGrad = ctx.createRadialGradient(cx, cy * 0.92, 10, cx, cy * 0.92, Math.max(w, h) * 0.58);
     if (state.page === 5 && state.p6.smoothTemp > 0.4) {
@@ -2452,6 +2529,8 @@
     // 3. Render Unified 2,200 3D Morphing Particles with Depth-of-Field Bokeh!
     const focalZ = 520 + state.cam.zOffset;
     for (let i = 0; i < N; i++) {
+      // Sample across all fixed particle groups so each scene keeps its silhouette.
+      if ((lite && i % 5 > 1) || (!lite && mobile && i % 5 === 4)) continue;
       if (pAlpha[i] <= 0.01) continue;
       const pr = projectCam(px[i], py[i], pz[i], cx, cy);
       if (!pr) continue;
@@ -2795,7 +2874,40 @@
   let lastNow = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   const raf = window.requestAnimationFrame || ((cb) => setTimeout(() => cb(Date.now()), 16));
 
+  let pending = null;
+  let firstFrame = true;
+  let failures = 0;
+  function schedule() {
+    if (pending !== null || document.hidden) return;
+    pending = raf.call(window, tick);
+  }
+  function resume() {
+    if (document.hidden) return;
+    failures = 0;
+    firstFrame = true;
+    resize();
+    window.awaitFrame();
+    schedule();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resume();
+    else if (pending !== null) {
+      if (window.cancelAnimationFrame) window.cancelAnimationFrame(pending);
+      else clearTimeout(pending);
+      pending = null;
+    }
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted) resume(); });
+  canvas.addEventListener('contextlost', e => { e.preventDefault(); window.awaitFrame(); });
+  canvas.addEventListener('contextrestored', resume);
+
   function tick(now) {
+    pending = null;
+    if (document.hidden) return;
+    if (!firstFrame && (mobile || lite) && now - lastNow < (lite ? 39 : 31)) {
+      schedule();
+      return;
+    }
     try {
       const rawDt = (now - lastNow) * 0.001;
       lastNow = now;
@@ -2833,21 +2945,31 @@
       updateVirtualCamera(dt, state.time);
 
       // 4. Render Full Frame with DOF & Additive Glow
-      if (ctx) renderMasterFrame(state.width, state.height, state.time);
-    } catch (_) {}
-
-    try {
-      raf(tick);
-    } catch (_) {
-      setTimeout(() => tick(Date.now()), 16);
+      if (ctx.isContextLost && ctx.isContextLost()) {
+        window.awaitFrame();
+        return;
+      }
+      renderMasterFrame(state.width, state.height, state.time);
+      failures = 0;
+      if (firstFrame) {
+        firstFrame = false;
+        window.frameReady();
+      }
+    } catch (error) {
+      console.warn('Animation frame failed', error);
+      if (++failures >= 3) {
+        document.getElementById('recovery').hidden = false;
+        return;
+      }
+      lite = true;
+      document.documentElement.classList.add('lightweight');
+      firstFrame = true;
+      resize();
     }
+    schedule();
   }
 
-  try {
-    raf(tick);
-  } catch (_) {
-    setTimeout(() => tick(Date.now()), 16);
-  }
+  schedule();
 })();
 </script>
 </body>
