@@ -28,7 +28,11 @@
   });
 })();
 </script>
-<title>Quantum Computing: Superposition &amp; Decoherence | QUANTUM CINEMA</title>
+<title>Quantum Cinema | An Interactive Guide to Qubits</title>
+<meta name="description" content="Explore quantum computing in seven interactive scenes. Make waves, measure a qubit, and see how heat affects coherence.">
+<meta name="twitter:card" content="summary">
+<meta property="og:title" content="Quantum Cinema | An Interactive Guide to Qubits">
+<meta property="og:description" content="Make waves, measure a qubit, and explore decoherence in a 95-second particle animation.">
 <style>
   :root {
     --bg-deep: #05070B;
@@ -650,10 +654,76 @@
     .hud-card { padding: 10px 15px; min-width: 265px; }
     .kbd-hint, .live-badge { display: none; }
   }
+  noscript { position: fixed; top: 30%; z-index: 100; padding: 20px; }
+  #recovery {
+    position: fixed; z-index: 9999999; top: 34%; left: 50%; transform: translate(-50%,-50%);
+    width: min(90vw, 330px); padding: 18px; background: #091621; color: white;
+    text-align: center; border: 1px solid #146573; border-radius: 16px; line-height: 1.6;
+  }
+  #recovery a { display: block; padding: 10px; color: var(--cyan); }
+  #recovery small { color: #bdd1db; }
+  @supports (height: 100dvh) {
+    html, body, #quantum-canvas { height: 100dvh; }
+  }
+  .lightweight * { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  @media (max-width: 600px) {
+    .top-bar { height: 78px; padding: 9px 10px 0; flex-direction: column; gap: 7px; }
+    .chapter-tag { font-size: 10px; gap: 7px; white-space: nowrap; }
+    .top-controls { gap: 5px; }
+    .icon-btn { padding: 0 8px; font-size: 10px; letter-spacing: 0; gap: 4px; white-space: nowrap; }
+    #fullscreen-btn span:last-child { display: none; }
+    .bottom-bar { height: 58px; padding: 0 10px; gap: 8px; }
+    .progress-nav { gap: 0; padding: 2px 4px; flex: 1; max-width: 205px; }
+    .prog-item { width: auto; height: 30px; flex: 1; }
+    .prog-bar { width: 48%; }
+    .prog-item.active .prog-bar, .prog-item:hover .prog-bar { width: 80%; }
+    .right-nav-area { min-width: 0; flex-shrink: 0; }
+    .watermark-corner { position: fixed; right: 12px; top: 88px; font-size: 9px; }
+    .next-btn { padding: 10px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+    .interactive-hud { bottom: 60px; width: calc(100% - 20px); }
+    .hud-card { min-width: 0; max-width: 100%; padding: 9px 12px; }
+    .hud-readout { font-size: 11px; letter-spacing: 0; gap: 4px; flex-wrap: wrap; justify-content: center; }
+    .hint-micro { white-space: normal; text-align: center; font-size: 10px; }
+    .slider-row input { width: 50vw; }
+    .narrative-wrap { bottom: 145px; }
+    .scene-title { font-size: 18px; margin-bottom: 5px; }
+    .scene-quote { font-size: 12px; line-height: 1.5; }
+    .epilogue-center { width: 92%; }
+    .epilogue-badge { padding: 16px 10px; }
+    .epilogue-stat { font-size: 14px; }
+    .epilogue-label { font-size: 10px; }
+    .epilogue-quote { font-size: 15px; }
+  }
+  @media (max-width: 600px) and (max-height: 700px) {
+    .scene-kicker { display: none; }
+    .scene-title { font-size: 16px; }
+    .scene-quote { font-size: 11px; }
+    .narrative-wrap { bottom: 141px; }
+  }
 </style>
 </head>
 <body>
 
+<aside id="recovery" role="status" hidden>
+  The animation couldn’t start.
+  <a href="?lite=1">Retry in light mode</a>
+  <small>Still blank? Open this page in Safari or another browser.</small>
+</aside>
+<script>
+  // Independent of the animation script so initialization errors also have a way out.
+  window.frameReady = function () {
+    document.getElementById('recovery').hidden = true;
+    clearTimeout(window.frameDeadline);
+  };
+  window.awaitFrame = function () {
+    clearTimeout(window.frameDeadline);
+    window.frameDeadline = setTimeout(function () {
+      if (!document.hidden) document.getElementById('recovery').hidden = false;
+    }, 5000);
+  };
+  window.awaitFrame();
+</script>
+<noscript>Enable JavaScript or open this page in Safari.</noscript>
 <canvas id="quantum-canvas"></canvas>
 <div id="vignette"></div>
 
@@ -665,21 +735,21 @@
     <span class="live-badge" id="motion-status">LIVE MOTION</span>
   </div>
   <div class="top-controls">
-    <button class="icon-btn" id="auto-tour-btn" title="Auto-play full continuous tour (95s narrative edition)">
+    <button class="icon-btn" id="auto-tour-btn" title="Play the 95-second tour">
       <span id="auto-tour-icon">▶</span>
       <span id="auto-tour-text">AUTO 95s</span>
     </button>
-        <button class="icon-btn active" id="bgm-btn" title="Upload local BGM (loads ./bgm.mp3 by default)">
+        <button class="icon-btn active" id="bgm-btn" title="Choose a soundtrack from your device">
       <span>♪</span>
       <span id="bgm-text">BGM READY</span>
     </button>
     <input type="file" accept="audio/*" id="bgm-file" style="display:none" />
-    <audio id="bgm-audio" preload="auto" style="display:none" src="./bgm.mp3"></audio>
-    <button class="icon-btn active" id="sound-btn" title="Toggle synthesized sci-fi SFX">
+    <audio id="bgm-audio" preload="none" style="display:none" src="./bgm.mp3"></audio>
+    <button class="icon-btn active" id="sound-btn" title="Toggle sound effects">
       <span class="sound-bars"><span></span><span></span><span></span></span>
       <span id="sound-text">SFX ON</span>
     </button>
-    <button class="icon-btn" id="fullscreen-btn" title="Fullscreen immersive mode">
+    <button class="icon-btn" id="fullscreen-btn" title="Toggle full screen">
       <span>⛶</span>
       <span>FULL</span>
     </button>
@@ -689,8 +759,8 @@
 <!-- Cinematic Kinetic Narrative Block (Pages 1-6) -->
 <section class="narrative-wrap" id="narrative-box">
   <div class="scene-kicker" id="scene-kicker">BINARY DETERMINISM</div>
-  <h1 class="scene-title" id="scene-title">The Classical Cage: Strictly Binary</h1>
-  <p class="scene-quote" id="scene-quote">"For the past 70 years, all human computing power has rested on a rigid either-or choice."</p>
+  <h1 class="scene-title" id="scene-title">One bit, two values</h1>
+  <p class="scene-quote" id="scene-quote">A classical bit holds one value at a time. Watch it switch between 0 and 1.</p>
 </section>
 
 <!-- Interactive HUD Overlays (Enhance / Perturb the Ongoing Motion Show) -->
@@ -710,7 +780,7 @@
 <div class="interactive-hud hidden" id="hud-p3">
   <div class="hud-card" style="padding: 9px 18px; min-width: auto;">
     <div class="hud-readout" style="font-size: 11.5px;">
-      AUTO WAVE-FIELD · <span class="hl-cyan">Move cursor to inject ripples</span> · <span class="hl-amber">Click to emit pulse wave</span>
+      <span class="hl-cyan">Drag to make ripples</span> · <span class="hl-amber">Tap to send a pulse</span>
     </div>
   </div>
 </div>
@@ -718,15 +788,15 @@
 <div class="interactive-hud hidden" id="hud-p4">
   <div class="hud-card">
     <div class="hud-readout">
-      CORRELATION: <span class="hl-cyan">100.0%</span> &nbsp;|&nbsp; Δt = <span class="hl-amber">0.000 ms</span>
+      <span class="hl-cyan">SPIN A</span> ↔ <span class="hl-amber">SPIN B</span> · VISUAL MODEL
     </div>
-    <div class="hint-micro" id="entangle-readout">Auto quantum resonance active · Drag left orb to take over spin</div>
+    <div class="hint-micro" id="entangle-readout">Drag the left sphere to rotate the pair.</div>
   </div>
 </div>
 
 <div class="interactive-hud hidden" id="hud-p5">
-  <button class="neon-action-btn" id="observe-btn">[ 👁 OBSERVE ]</button>
-  <div class="hint-micro" id="collapse-subhint">High-dimensional nebula evolving · Click anytime to collapse</div>
+  <button class="neon-action-btn" id="observe-btn">Measure</button>
+  <div class="hint-micro" id="collapse-subhint">Tap Measure or the particle cloud.</div>
 </div>
 
 <div class="interactive-hud hidden" id="hud-p6">
@@ -747,23 +817,23 @@
   <div class="epilogue-badge">
     <div class="epilogue-label">QUANTUM TELEMETRY ARCHIVE</div>
     <div class="epilogue-stat">
-      During this journey, you collapsed<span class="epilogue-count" id="final-collapse-count">0</span>quantum states
+      Your measurements <span class="epilogue-count" id="final-collapse-count">0</span>
     </div>
   </div>
-  <p class="epilogue-quote">"We are rewriting the future of computation using the fundamental rules of the universe."</p>
+  <p class="epilogue-quote">The challenge is keeping qubits coherent long enough to finish a calculation.</p>
   <div class="epilogue-footer">
-    <button class="restart-btn" id="restart-btn">← Experience Again</button>
+    <button class="restart-btn" id="restart-btn">← Start over</button>
     <div class="epilogue-author">@ShuaiBei4002</div>
   </div>
 </section>
 
 <!-- Bottom Bar -->
 <footer class="bottom-bar">
-  <div class="kbd-hint">← → / SPACE Seamless Morph Transition</div>
+  <div class="kbd-hint">← → / SPACE Change chapters</div>
   <nav class="progress-nav" id="progress-nav" aria-label="Chapter progress"></nav>
   <div class="right-nav-area">
     <span class="watermark-corner" id="corner-watermark">@ShuaiBei4002</span>
-    <button class="next-btn" id="next-btn">Enter the Quantum Realm →</button>
+    <button class="next-btn" id="next-btn">Explore qubits →</button>
   </div>
 </footer>
 
@@ -781,50 +851,50 @@
     {
       tag: '01 / CLASSICAL BIT',
       kicker: 'BINARY DETERMINISM',
-      title: 'The Classical Cage: Strictly Binary',
-      quote: '"For the past 70 years, all human computing power has rested on a rigid either-or choice."',
-      nextText: 'Enter the Quantum Realm →'
+      title: 'One bit, two values',
+      quote: 'A classical bit holds one value at a time. Watch it switch between 0 and 1.',
+      nextText: 'Explore qubits →'
     },
     {
       tag: '02 / SUPERPOSITION',
       kicker: 'BLOCH STATE VECTOR',
-      title: 'Superposition: Beyond Bounds, All Is Wave',
-      quote: '"A qubit refuses the binary choice—until you look, it is simultaneously 0 and 1."',
+      title: 'A qubit in superposition',
+      quote: 'A qubit can combine the states 0 and 1. Move the slider to change the odds of measuring each one.',
       nextText: 'Next →'
     },
     {
       tag: '03 / INTERFERENCE',
       kicker: 'PROBABILITY AMPLITUDE',
-      title: 'Interference: Ripples of Parallel Possibilities',
-      quote: '"It is not mere probability, but waves that amplify or cancel. Wrong answers annihilate each other while the right one emerges."',
+      title: 'When waves meet',
+      quote: 'Waves can reinforce or cancel each other. Quantum algorithms use interference to make some outcomes more likely.',
       nextText: 'Next →'
     },
     {
       tag: '04 / ENTANGLEMENT',
-      kicker: 'NON-LOCAL RESONANCE',
-      title: 'Entanglement: Resonance Beyond Light Speed',
-      quote: '"Place two qubits at opposite ends of the universe. Change one, and the other responds in zero seconds."',
+      kicker: 'QUANTUM CORRELATIONS',
+      title: 'Entangled qubits',
+      quote: 'Measuring two entangled qubits can reveal striking correlations. You still can’t use them to send a message faster than light.',
       nextText: 'Next →'
     },
     {
       tag: '05 / MEASUREMENT COLLAPSE',
       kicker: 'WAVEFUNCTION EIGENSTATE',
-      title: 'Collapse: Truth in a Single Instant',
-      quote: '"Look at it once, and every parallel path vanishes at once. Observation is where the magic ends."',
+      title: 'Measuring a qubit',
+      quote: 'This qubit has equal odds of giving 0 or 1. Measure it, reset it, and try again.',
       nextText: 'Next →'
     },
     {
       tag: '06 / DECOHERENCE',
       kicker: 'THERMAL ENTROPY',
-      title: 'Decoherence: The Fragile Quantum Dream',
-      quote: '"A speck of dust, a whisper of heat, a single breath can shatter superposition. That is why quantum computers hide inside fridges colder than deep space."',
+      title: 'Losing coherence',
+      quote: 'Interactions with the environment can disrupt interference. Turn up the heat to see how this model loses coherence.',
       nextText: 'Next →'
     },
     {
       tag: '07 / THE FUTURE',
       kicker: 'BEYOND CLASSICAL HORIZON',
-      title: 'Epilogue: From Compute to the Future',
-      quote: '"We are rewriting the future of computation using the fundamental rules of the universe."',
+      title: 'What comes next?',
+      quote: 'The challenge is keeping qubits coherent long enough to finish a calculation.',
       nextText: ''
     }
   ];
@@ -1099,13 +1169,21 @@
      3. CANVAS & PRE-BAKED BOKEH / ADDITIVE GLOW SPRITES (LOCKED 60FPS)
      ========================================================================= */
   const canvas = document.getElementById('quantum-canvas');
+  const mobile = matchMedia('(pointer: coarse)').matches || innerWidth <= 600;
+  let lite = new URLSearchParams(location.search).get('lite') === '1';
+  document.documentElement.classList.toggle('lightweight', mobile || lite);
+  if (!document.fullscreenEnabled) document.getElementById('fullscreen-btn').style.display = 'none';
   let ctx = null;
   try {
     ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
   } catch (_) {
     ctx = canvas.getContext('2d');
   }
-  if (ctx && !ctx.roundRect) {
+  if (!ctx) {
+    document.getElementById('recovery').hidden = false;
+    return;
+  }
+  if (!ctx.roundRect) {
     CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
       const rad = Math.min(r, w / 2, h / 2);
       this.moveTo(x + rad, y);
@@ -1157,7 +1235,7 @@
     try {
       state.width = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 375);
       state.height = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 667);
-      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : mobile ? 1.5 : 2);
       canvas.width = Math.floor(state.width * state.dpr);
       canvas.height = Math.floor(state.height * state.dpr);
       if (ctx) ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
@@ -1260,7 +1338,7 @@
   const GLYPH_1 = sampleGlyph('|1⟩');
 
   // Background Ambient Deep-Space Stars (Always active for cinematic depth)
-  const BG_STARS = 180;
+  const BG_STARS = mobile || lite ? 75 : 180;
   const bgStars = Array.from({ length: BG_STARS }, () => ({
     x: (Math.random() - 0.5) * 2400,
     y: (Math.random() - 0.5) * 1600,
@@ -1734,13 +1812,13 @@
 
   function syncPage5UI() {
     if (state.p5.collapsed) {
-      elObserveBtn.textContent = 'Reset Superposition';
+      elObserveBtn.textContent = 'Reset qubit';
       elObserveBtn.classList.add('secondary');
-      elCollapseHint.textContent = `Wavefunction collapsed to eigenstate |${state.p5.result}⟩ · Total manual collapses: ${state.totalCollapses}`;
+      elCollapseHint.textContent = `Result: |${state.p5.result}⟩ · Measurements: ${state.totalCollapses}`;
     } else {
-      elObserveBtn.textContent = '[ 👁 OBSERVE ]';
+      elObserveBtn.textContent = 'Measure';
       elObserveBtn.classList.remove('secondary');
-      elCollapseHint.textContent = 'High-dimensional nebula evolving · Click button or canvas to collapse';
+      elCollapseHint.textContent = 'Tap Measure or the particle cloud.';
     }
   }
 
@@ -2155,9 +2233,12 @@
   /* =========================================================================
      8. SUPPLEMENTARY HERO VECTOR ACCENTS & CINEMA OVERLAYS
      ========================================================================= */
+  function sceneCenter(w, h) {
+    return w <= 600 && h > w ? Math.max(155, (h - 140) / 2) : h * 0.5;
+  }
   function renderSceneHeroAccents(w, h, t) {
     const cx = w * 0.5;
-    const cy = h * 0.5;
+    const cy = sceneCenter(w, h);
     const settle = clamp((state.morphT - 0.35) / 0.65, 0, 1);
     if (settle <= 0.01) return;
 
@@ -2424,7 +2505,7 @@
     const shakeX = state.cam.shake > 0 ? (Math.random() - 0.5) * state.cam.shake : 0;
     const shakeY = state.cam.shake > 0 ? (Math.random() - 0.5) * state.cam.shake : 0;
     const cx = w * 0.5 + shakeX;
-    const cy = h * 0.5 + shakeY;
+    const cy = sceneCenter(w, h) + shakeY;
 
     const nebGrad = ctx.createRadialGradient(cx, cy * 0.92, 10, cx, cy * 0.92, Math.max(w, h) * 0.58);
     if (state.page === 5 && state.p6.smoothTemp > 0.4) {
@@ -2452,6 +2533,8 @@
     // 3. Render Unified 2,200 3D Morphing Particles with Depth-of-Field Bokeh!
     const focalZ = 520 + state.cam.zOffset;
     for (let i = 0; i < N; i++) {
+      // Sample across all fixed particle groups so each scene keeps its silhouette.
+      if ((lite && i % 5 > 1) || (!lite && mobile && i % 5 === 4)) continue;
       if (pAlpha[i] <= 0.01) continue;
       const pr = projectCam(px[i], py[i], pz[i], cx, cy);
       if (!pr) continue;
@@ -2729,7 +2812,7 @@
           sfx.playEntanglePulse(0.04);
         }
         const deg = Math.round((state.p4.targetRotY * 180 / Math.PI) % 360);
-        elEntangleReadout.textContent = `SPIN A: ∠${deg}°  ⇄  SPIN B: ∠${-deg}°  [ 0.000ms MIRROR LOCK ]`;
+        elEntangleReadout.textContent = `SPIN A: ∠${deg}°  ⇄  SPIN B: ∠${-deg}°`;
       }
     }
 
@@ -2773,7 +2856,7 @@
     if (state.p4.dragging) {
       state.p4.dragging = false;
       canvas.style.cursor = 'default';
-      elEntangleReadout.textContent = 'Auto quantum resonance active · Drag left orb to take over spin';
+      elEntangleReadout.textContent = 'Drag the left sphere to rotate the pair.';
     }
   }
 
@@ -2795,7 +2878,40 @@
   let lastNow = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   const raf = window.requestAnimationFrame || ((cb) => setTimeout(() => cb(Date.now()), 16));
 
+  let pending = null;
+  let firstFrame = true;
+  let failures = 0;
+  function schedule() {
+    if (pending !== null || document.hidden) return;
+    pending = raf.call(window, tick);
+  }
+  function resume() {
+    if (document.hidden) return;
+    failures = 0;
+    firstFrame = true;
+    resize();
+    window.awaitFrame();
+    schedule();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resume();
+    else if (pending !== null) {
+      if (window.cancelAnimationFrame) window.cancelAnimationFrame(pending);
+      else clearTimeout(pending);
+      pending = null;
+    }
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted) resume(); });
+  canvas.addEventListener('contextlost', e => { e.preventDefault(); window.awaitFrame(); });
+  canvas.addEventListener('contextrestored', resume);
+
   function tick(now) {
+    pending = null;
+    if (document.hidden) return;
+    if (!firstFrame && (mobile || lite) && now - lastNow < (lite ? 39 : 31)) {
+      schedule();
+      return;
+    }
     try {
       const rawDt = (now - lastNow) * 0.001;
       lastNow = now;
@@ -2833,21 +2949,31 @@
       updateVirtualCamera(dt, state.time);
 
       // 4. Render Full Frame with DOF & Additive Glow
-      if (ctx) renderMasterFrame(state.width, state.height, state.time);
-    } catch (_) {}
-
-    try {
-      raf(tick);
-    } catch (_) {
-      setTimeout(() => tick(Date.now()), 16);
+      if (ctx.isContextLost && ctx.isContextLost()) {
+        window.awaitFrame();
+        return;
+      }
+      renderMasterFrame(state.width, state.height, state.time);
+      failures = 0;
+      if (firstFrame) {
+        firstFrame = false;
+        window.frameReady();
+      }
+    } catch (error) {
+      console.warn('Animation frame failed', error);
+      if (++failures >= 3) {
+        document.getElementById('recovery').hidden = false;
+        return;
+      }
+      lite = true;
+      document.documentElement.classList.add('lightweight');
+      firstFrame = true;
+      resize();
     }
+    schedule();
   }
 
-  try {
-    raf(tick);
-  } catch (_) {
-    setTimeout(() => tick(Date.now()), 16);
-  }
+  schedule();
 })();
 </script>
 </body>
